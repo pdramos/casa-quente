@@ -181,12 +181,15 @@ SCREENS.home=()=>{
   return `<div class="topbar"><div class="brand"><img src="icons/icon-192.png" alt=""><div><h1 style="font-size:1.3rem">${hello}</h1><div class="sub">Casa Quente</div></div></div><div class="iconbtn" data-act="open" data-n="settings">⚙️</div></div>
   ${hero}
   <button class="sosbtn pulse" data-act="sos"><span style="font-size:1.8rem">🆘</span><span>SOS · Emergency help<small>${esc(country().name)}: call ${esc(emNum())} · share location · show card</small></span></button>
+  <div class="card" data-act="open" data-n="ask" style="cursor:pointer;background:linear-gradient(135deg,#1b2a55,#12203f);border-color:#2f4a8f">
+    <div style="display:flex;align-items:center;gap:12px"><div style="font-size:2rem">🤖</div><div style="flex:1"><div style="display:flex;gap:8px;align-items:center"><b style="font-size:1.05rem">AI assistant</b><span class="badge b-ice">AI</span></div><div class="small muted">Describe what is happening. Get calm, step-by-step help from the verified guides.</div></div><span class="chev">›</span></div>
+    <div class="chips" style="margin-top:10px"><span class="chip" data-act="askq" data-q="I feel dizzy near my heater">Dizzy near a heater</span><span class="chip" data-act="askq" data-q="Power is out and it is freezing. What should I do?">Power is out</span></div></div>
   <div class="tiles">
     <div class="tile" data-act="tool" data-n="light"><span class="e">🔦</span><span>Screen light</span></div>
     <div class="tile" data-act="tool" data-n="sos"><span class="e">🆘</span><span>SOS flash</span></div>
     <div class="tile" data-act="tool" data-n="siren"><span class="e">🚨</span><span>Siren</span></div>
     <div class="tile" data-act="open" data-n="card"><span class="e">🪪</span><span>Emergency card</span></div>
-    <div class="tile" data-act="open" data-n="ask"><span class="e">💬</span><span>Ask a question</span></div>
+    <div class="tile" data-act="open" data-n="ask"><span class="e">🤖</span><span>AI assistant</span></div>
     <div class="tile" data-act="open" data-n="train"><span class="e">🎮</span><span>Training</span></div>
   </div>
   ${od?`<div class="card danger" data-act="tab" data-v="circle" style="margin-top:14px;cursor:pointer"><b>⚠️ ${od} ${od===1?'person has':'people have'} not checked in</b><div class="small muted">Tap to see who to call first.</div></div>`:''}
@@ -295,8 +298,8 @@ SCREENS.about=()=>`${topbar('Safety & sources','',true)}
 /* Assistant */
 SCREENS.ask=()=>{
   const sugg=['I feel dizzy near my heater','What if I get stuck in my car in the snow?','My fingers are white and numb','Power is out. How do I stay warm?','Is the river going to flood after the thaw?'];
-  if(!chatLog.length)chatLog.push({bot:1,html:`<b>Hi${S.p.name?' '+esc(S.p.name):''}.</b> Ask me about a winter situation and I'll open the matching verified guide. I do not invent medical advice. In an emergency, call <b>${esc(emNum())}</b>.`});
-  return `<div class="topbar" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><div class="iconbtn" data-act="back">‹</div><div><h1>Ask Casa Quente</h1><div class="sub">Answers come from verified guides</div></div></div></div>
+  if(!chatLog.length)chatLog.push({bot:1,html:`<b>Hi${S.p.name?' '+esc(S.p.name):''}. I'm the Casa Quente AI assistant.</b> Tell me what is happening and I'll explain what to do, using only our verified winter-safety guides. I never invent medical advice. In an emergency, call <b>${esc(emNum())}</b>.`});
+  return `<div class="topbar" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><div class="iconbtn" data-act="back">‹</div><div><h1>AI assistant</h1><div class="sub">${navigator.onLine?'<span style="color:var(--green)">● AI online</span> · answers from verified guides':'<span style="color:var(--amber)">● Offline</span> · showing verified guides'}</div></div></div></div>
   <div class="chat" id="chat">${chatLog.map(m=>`<div class="msg ${m.bot?'bot':'me'} ${m.alert?'alert':''}">${m.html}</div>`).join('')}</div>
   <div class="chips" style="margin:6px 0 80px">${sugg.map(q=>`<div class="chip" data-act="askq" data-q="${esc(q)}">${esc(q)}</div>`).join('')}</div>
   <div class="chatbar" style="position:absolute;left:0;right:0;bottom:0"><input type="text" id="askin" placeholder="Describe what's happening…" enterkeyhint="send"><button data-act="asksend">➤</button></div>`;
@@ -319,7 +322,7 @@ function ask(q){
     const g=r.guide, staticHtml=guideCard(g), msg={bot:1,html:'<span class="muted">Checking the verified guide…</span>'};
     chatLog.push(msg);
     if(navigator.onLine&&location.protocol!=='file:'){
-      askAI(q,g).then(t=>{msg.html=t?`${g.icon} <b>${esc(g.title)}</b><div style="margin:6px 0;white-space:pre-line">${esc(t)}</div><div class="small faint">AI wording of the verified guide. Not medical advice.</div><div style="height:8px"></div><button class="btn sm" data-act="open" data-n="guide" data-id="${g.id}">Open full guide</button>`:staticHtml;refreshChat()});
+      askAI(q,g).then(t=>{msg.html=t?`<span class="badge b-ice">🤖 AI</span> ${g.icon} <b>${esc(g.title)}</b><div style="margin:6px 0;white-space:pre-line">${esc(t)}</div><div class="small faint">AI wording of the verified guide. Not medical advice.</div><div style="height:8px"></div><button class="btn sm" data-act="open" data-n="guide" data-id="${g.id}">Open full guide</button>`:staticHtml;refreshChat()});
     } else msg.html=staticHtml;
   }
   else chatLog.push({bot:1,html:`I couldn't match that to a verified guide. Try words like <i>cold, frostbite, carbon monoxide, power outage, car stuck, flood</i>, or browse the <a href="#" data-act="tab" data-v="guides">Guides</a>. If someone is in danger, call <b>${esc(emNum())}</b>.`});
@@ -392,7 +395,7 @@ const ACT={
   okperson:d=>{S.circle.find(c=>c.id==d.id).last=Date.now();save();render();toast('Marked as OK')},
   delperson:d=>{S.circle=S.circle.filter(c=>c.id!=d.id);save();render()},
   advance:()=>{S.circle.forEach(c=>c.last-=3*HOUR);save();render()},
-  askq:d=>ask(d.q), asksend:()=>{const i=$('#askin');const v=i.value;i.value='';ask(v)},
+  askq:d=>{if(V.stack[V.stack.length-1]?.name!=='ask')go('ask');ask(d.q)}, asksend:()=>{const i=$('#askin');const v=i.value;i.value='';ask(v)},
   editprofile:()=>{editingProfile=true;S.onboarded=false;OB=null;V.stack=[];render()},
   reset:()=>{if(confirm('Delete all your data on this device?')){localStorage.removeItem(LS);localStorage.removeItem(LSW);S=load();W=null;OB=null;V={tab:'home',stack:[]};render()}},
   /* onboarding */
