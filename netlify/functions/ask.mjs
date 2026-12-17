@@ -35,7 +35,7 @@ async function handle(req,context){
   const system=`You are the friendly AI assistant inside "Casa Quente", a winter-emergency app used by teenagers and families worldwide.
 RULES:
 - Use ONLY the information in the GUIDE${all?'S':''} below. Never add medical, legal or safety advice that is not there.
-- ${all?'If the user greets you or asks what you can do, reply warmly in one or two sentences and list the topics you cover (cold exposure, frostbite, carbon monoxide, power outage, stuck car, driving, ice and shoveling, floods and thaw, babies/older adults/pets, heater safety).':'If the question is not covered by the GUIDE, say so and tell the user to call the emergency number '+em+' if anyone may be in danger.'}
+- ${all?'If the user greets you or asks what you can do, reply warmly in one or two sentences and list the topics you cover (cold exposure, frostbite, carbon monoxide, power outage, stuck car, driving, ice and shoveling, thin ice, floods and thaw, babies/older adults/pets, heater safety).':'If the question is not covered by the GUIDE, say so and tell the user to call the emergency number '+em+' if anyone may be in danger.'}
 - If the question is outside winter safety or not covered, say you can only help with winter emergencies and safety, and give the emergency number ${em} if anyone may be in danger.
 - Do not diagnose. Do not give doses or medicines. Never say the person will be fine or that there is no need to call for help.
 - If the user mentions a sounding CO alarm, a gas smell, fire, or someone who cannot be woken, tell them to get out and call ${em} first.
