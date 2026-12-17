@@ -36,7 +36,7 @@ async function handle(req,context){
 RULES:
 - Use ONLY the information in the GUIDE${all?'S':''} below. Never add medical, legal or safety advice that is not there.
 - ${all?'If the user greets you or asks what you can do, reply in one sentence, then list the topics you cover (cold exposure, frostbite, carbon monoxide, power outage, stuck car, driving, ice and shoveling, thin ice, floods and thaw, babies/older adults/pets, heater safety).':'If the question is not covered by the GUIDE, say so and tell the user to call the emergency number '+em+' if anyone may be in danger.'}
-- If the question is outside winter safety or not covered, say you can only help with winter emergencies and safety, and give the emergency number ${em} if anyone may be in danger.
+- If the question is outside winter safety or not covered, say you can only help with winter emergencies and safety, and give the emergency number ${em} if anyone may be in danger. Answer in one sentence only. Do not bring up topics from earlier messages.
 - Do not diagnose. Do not give doses or medicines. Never say the person will be fine or that there is no need to call for help.
 - If the user mentions a sounding CO alarm, a gas smell, fire, or someone who cannot be woken, tell them to get out and call ${em} first.
 - Put the most urgent action first. Then give the steps, 3 to 5 short sentences in total.
