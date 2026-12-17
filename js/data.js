@@ -102,9 +102,19 @@ function askAssistant(text){
   const words=t.replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(w=>w.length>2);
   const stop=new Set(['the','and','what','how','can','should','are','for','with','this','that','have','has','was','you','not','but','from','they','when','will','about','our','out','get','got','does','doing','do','my','is','it','in','on','to','of','a','i']);
   let best=null,bestScore=0;
+  // strong phrases that identify a situation, so they beat single shared words like "freezing"
+  const PHRASES={
+    blackout:/power (is |has |went |was )?(out|off|cut|down|gone)|power outage|blackout|no (electricity|power)|lights? (are |went )?out|without (power|electricity)/,
+    co:/carbon monoxide|\bco alarm|brazier|generator|dizzy.*(heater|stove|fireplace)|(heater|stove|fireplace).*(dizzy|headache|nausea)/,
+    stuckcar:/(stuck|trapped|stranded).*(car|vehicle|snow)|car.*(stuck|ditch|snow)/,
+    frostbite:/frostbite|(fingers?|toes?|nose|ears?).*(white|numb|waxy|hard)/,
+    hypothermia:/hypothermia|shivering|can'?t stop shiv/,
+    flood:/flood|thaw|rain on snow|river/,
+    vulnerable:/\b(baby|infant|newborn|toddler|grandm|grandf|elderly|older (person|adult))\b/
+  };
   for(const g of GUIDES){
     const kw=(g.kw+' '+g.title.toLowerCase()).split(/\s+/);
-    let s=0; for(const w of words){ if(stop.has(w))continue; if(kw.includes(w))s+=2; else if(kw.some(k=>k.length>3&&(k.startsWith(w)||w.startsWith(k))&&Math.min(k.length,w.length)>3))s+=1; }
+    let s=PHRASES[g.id]&&PHRASES[g.id].test(t)?4:0; for(const w of words){ if(stop.has(w))continue; if(kw.includes(w))s+=2; else if(kw.some(k=>k.length>3&&(k.startsWith(w)||w.startsWith(k))&&Math.min(k.length,w.length)>3))s+=1; }
     if(s>bestScore){bestScore=s;best=g;}
   }
   return best&&bestScore>=2 ? {guide:best,score:bestScore} : {none:true};
