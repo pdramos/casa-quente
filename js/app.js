@@ -7,7 +7,7 @@ const LS='cq_v2', LSW='cq_weather';
 
 /* ---------------- state ---------------- */
 function guessCountry(){try{const r=(navigator.language||'').split('-')[1];if(r&&COUNTRIES.some(c=>c.code===r.toUpperCase()))return r.toUpperCase()}catch(e){}return 'US'}
-function defaults(){return {onboarded:false,units:'auto',win:6,demo:true,hideInstall:false,checks:{},circle:[],
+function defaults(){return {onboarded:false,units:'auto',win:6,demo:true,hideInstall:false,sim:false,demoProfile:false,hideNudge:false,checks:{},circle:[],
   p:{name:'',country:guessCountry(),city:'',lat:null,lon:null,age:'',conditions:[],meds:'',allergies:'',blood:'',address:'',housing:'apartment',people:2,infant:false,child:false,older:false,heating:'electric',pets:false,car:false,contacts:[{name:'',phone:''},{name:'',phone:''},{name:'',phone:''}]}}}
 /* Anything read back from localStorage may be old, edited or corrupted: coerce it to a safe shape so the app can never start blank. */
 const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x), str=x=>typeof x==='string'?x:(x==null?'':String(x)), num=(x,d)=>Number.isFinite(+x)&&x!==''&&x!==null?+x:d;
@@ -22,11 +22,11 @@ function sane(s,d){
   p.contacts=(Array.isArray(p.contacts)?p.contacts.filter(isObj):[]).map(c=>({name:str(c.name).slice(0,80),phone:str(c.phone).slice(0,40)}));
   while(p.contacts.length<3)p.contacts.push({name:'',phone:''});
   o.p=p;
-  o.circle=(Array.isArray(o.circle)?o.circle.filter(isObj):[]).map((c,i)=>({...c,id:num(c.id,Date.now()+i),name:str(c.name).slice(0,80),phone:str(c.phone).slice(0,40),age:str(c.age).slice(0,10),addr:str(c.addr).slice(0,160),alone:!!c.alone,last:num(c.last,Date.now())}));
+  o.circle=(Array.isArray(o.circle)?o.circle.filter(isObj):[]).map((c,i)=>({...c,id:num(c.id,Date.now()+i),name:str(c.name).slice(0,80),phone:str(c.phone).slice(0,40),age:str(c.age).slice(0,10),addr:str(c.addr).slice(0,160),alone:!!c.alone,note:str(c.note).slice(0,200),demo:!!c.demo,last:num(c.last,Date.now())}));
   o.checks=isObj(o.checks)?o.checks:{};
   o.win=num(o.win,6)>0?num(o.win,6):6;
   if(!['auto','c','f'].includes(o.units))o.units='auto';
-  o.onboarded=!!o.onboarded; o.demo=o.demo!==false; o.hideInstall=!!o.hideInstall;
+  o.onboarded=!!o.onboarded; o.demo=o.demo!==false; o.hideInstall=!!o.hideInstall; o.sim=!!o.sim; o.demoProfile=!!o.demoProfile; o.hideNudge=!!o.hideNudge;
   return o;
 }
 function load(){try{const d=defaults(),s=JSON.parse(localStorage.getItem(LS)||'null');return s?sane(s,d):d}catch(e){return defaults()}}
@@ -36,6 +36,7 @@ let V={tab:'home',stack:[]}, W=null, OB=null, editingProfile=false, chatLog=[];
 try{W=JSON.parse(localStorage.getItem(LSW)||'null')}catch(e){}
 const validW=w=>!!(w&&isObj(w)&&isObj(w.cur)&&Number.isFinite(+w.cur.app)&&Array.isArray(w.hours)&&w.hours.length&&w.hours.every(h=>h&&Number.isFinite(+h.app)&&Number.isFinite(+h.temp)));
 if(!validW(W))W=null;
+if(S.sim)W=simWeather();
 
 const country=()=>COUNTRIES.find(c=>c.code===S.p.country)||COUNTRIES[COUNTRIES.length-1];
 const emNum=()=>country().em;
@@ -45,7 +46,17 @@ const ago=ts=>{const h=(Date.now()-ts)/HOUR;return h<1?'just now':h<24?Math.floo
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)}
 
 /* ---------------- weather & risk ---------------- */
+/* Demo mode: a made-up severe blizzard followed by a thaw, so every hazard and the EXTREME level can be shown anywhere, any day. Clearly labelled as simulated. */
+function simWeather(){
+  const p=S.p, now=Date.now(), hours=[];
+  for(let i=0;i<48;i++){
+    const cold=i<30, temp=cold?-13-Math.min(i,10)*0.6+Math.sin(i/3)*1.5:5;
+    hours.push({t:new Date(now+i*HOUR).toISOString().slice(0,13)+':00',temp,app:cold?temp-11:temp-2,prec:cold?(i<24?1.6:0):(i>=36?2.5:0.2),snow:cold&&i<24?1.7:0,code:cold?(i>=6&&i<9?66:75):(i>=36?63:3),wind:cold?52:18});
+  }
+  return {at:now,lat:p.lat==null?0:p.lat,lon:p.lon==null?0:p.lon,sim:true,cur:{temp:-14,app:-26,code:75,wind:52},hours};
+}
 async function fetchWeather(){
+  if(S.sim){W=simWeather();return W}
   const p=S.p; if(p.lat==null)return null;
   try{
     const url=`https://api.open-meteo.com/v1/forecast?latitude=${(+p.lat).toFixed(2)}&longitude=${(+p.lon).toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,apparent_temperature,precipitation,snowfall,weather_code,wind_speed_10m&forecast_hours=48&timezone=auto`;
@@ -120,8 +131,8 @@ const setTab=t=>{V.tab=t;V.stack=[];render()};
 const OB_STEPS=['welcome','where','you','home','contacts'];
 function renderOb(sc){
   if(!OB)OB={step:editingProfile?1:0,p:JSON.parse(JSON.stringify(S.p)),results:null,busy:false};
-  const p=OB.p, st=OB_STEPS[OB.step], n=OB_STEPS.length-1;
-  const dots=OB.step>0?`<div class="dots">${OB_STEPS.slice(1).map((_,i)=>`<i class="${i<OB.step?'on':''}"></i>`).join('')}</div>`:'';
+  const p=OB.p, st=OB_STEPS[OB.step], short=!editingProfile, n=short?1:OB_STEPS.length-1;
+  const dots=OB.step>0&&!short?`<div class="dots">${OB_STEPS.slice(1).map((_,i)=>`<i class="${i<OB.step?'on':''}"></i>`).join('')}</div>`:'';
   const chip=(key,val,label,multi)=>{const on=multi?(p[key]||[]).includes(val):p[key]===val;return `<div class="chip ${on?'on':''}" data-act="chip" data-key="${key}" data-val="${val}" data-multi="${multi?1:0}">${label}</div>`};
   const tog=(key,label)=>`<div class="chip ${p[key]?'on':''}" data-act="flag" data-key="${key}">${label}</div>`;
   let body='';
@@ -131,7 +142,8 @@ function renderOb(sc){
       <div class="feat"><div class="e">🆘</div><div><b>SOS and emergency card</b><div class="small muted">The right number for your country, one tap away</div></div></div>
       <div class="feat"><div class="e">🤝</div><div><b>Check on your neighbors</b><div class="small muted">Spot who has gone quiet before it is too late</div></div></div>
       <div class="feat"><div class="e">📴</div><div><b>Works offline</b><div class="small muted">Your profile stays on this phone</div></div></div>
-    </div></div>`;
+    </div>
+    <button class="btn ghost" style="margin-top:14px" data-act="startdemo">▶ Try the demo (simulated blizzard)</button></div>`;
   if(st==='where') body=`<h1>Where are you?</h1><p class="muted">We use this for local weather, your emergency number and your units.</p>
     <label class="f">Country</label><select data-bind="country">${COUNTRIES.map(c=>`<option value="${c.code}" ${p.country===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
     <label class="f">City or town</label><div style="display:flex;gap:8px"><input type="search" id="cityq" placeholder="e.g. Chicago" value="${esc(p.city)}" autocomplete="off"><button class="btn sm" style="min-height:50px" data-act="findcity">Search</button></div>
@@ -157,7 +169,7 @@ function renderOb(sc){
   const last=OB.step===n;
   sc.innerHTML=`<div class="ob">${dots}${body}<div class="foot">
     ${OB.step>(editingProfile?1:0)?'<button class="btn ghost" style="max-width:110px" data-act="obback">Back</button>':''}
-    <button class="btn ${st==='welcome'?'red':''}" data-act="obnext">${st==='welcome'?'Get started':last?'Finish':'Continue'}</button></div>
+    <button class="btn ${st==='welcome'?'red':''}" data-act="obnext">${st==='welcome'?'Get started':last?(short?'Start':'Finish'):'Continue'}</button></div>
     ${OB.step>0&&!last&&st!=='where'?'<p class="small faint" style="text-align:center;margin-top:12px">All optional. You can change this later.</p>':''}</div>`;
 }
 async function findCity(){
@@ -175,7 +187,7 @@ function pickCity(i){const r=OB.results[i];OB.p.city=r.name;OB.p.lat=r.latitude;
   if(r.country_code&&COUNTRIES.some(c=>c.code===r.country_code))OB.p.country=r.country_code; OB.results=null;}
 function obNext(){
   if(OB.step===1&&OB.p.lat==null){toast('Search for your city or use your location');return}
-  if(OB.step<OB_STEPS.length-1){OB.step++;render();return}
+  if(OB.step<(editingProfile?OB_STEPS.length-1:1)){OB.step++;render();return}
   S.p=OB.p; S.p.contacts=[0,1,2].map(i=>S.p.contacts[i]||{name:'',phone:''}); S.onboarded=true; save(); OB=null; const was=editingProfile; editingProfile=false; V={tab:was?'more':'home',stack:[]}; W=null; render(); refreshWeather();
 }
 
@@ -196,16 +208,18 @@ SCREENS.home=()=>{
       ${a.haz.length?`<div class="chips" style="margin-top:10px">${a.haz.map(h=>`<span class="badge b-gray" style="font-size:.78rem;padding:5px 10px">${h.e} ${esc(h.t)}</span>`).join('')}</div>`:''}
       <div class="fc">${bars.map(h=>`<div class="${h.temp<=0?'neg':''}" style="height:${8+Math.round((h.temp-mn)/rng*62)}px" title="${fmt(h.temp)}"></div>`).join('')}</div>
       <div class="fclabels"><span>Now</span><span>+24 h</span><span>+48 h</span></div>
-      <div class="small faint" style="margin-top:6px">Updated ${ago(W.at)} · Open-Meteo</div></div>`;
+      <div class="small faint" style="margin-top:6px">${W.sim?'<b style="color:var(--amber)">SIMULATED forecast for the demo</b>':'Updated '+ago(W.at)+' · Open-Meteo'}</div></div>`;
   } else hero=`<div class="hero"><span class="lvl">NO WEATHER DATA</span><p class="muted">${navigator.onLine?'Could not load the forecast.':'You are offline.'}</p><button class="btn ghost sm" data-act="refresh">Try again</button></div>`;
   const plan=buildPlan(p), total=plan.reduce((n,s)=>n+s.items.length,0), done=plan.reduce((n,s)=>n+s.items.filter(i=>S.checks[i.id]).length,0), pct=total?Math.round(done/total*100):0;
   const od=overdueCount();
   return `<div class="topbar"><div class="brand"><img src="icons/icon-192.png" alt=""><div><h1 style="font-size:1.3rem">${hello}</h1><div class="sub">Casa Quente</div></div></div><div class="iconbtn" data-act="open" data-n="settings">⚙️</div></div>
+  ${S.sim?`<div class="callout amber small" style="margin-bottom:10px"><b>🎬 Demo mode</b>: a simulated blizzard. Nothing here is a real forecast.<br><button class="btn sm ghost" style="margin-top:8px" data-act="exitdemo">Exit demo</button></div>`:''}
   ${hero}
   <button class="sosbtn pulse" data-act="sos"><span style="font-size:1.8rem">🆘</span><span>SOS · Emergency help<small>${esc(country().name)}: call ${esc(emNum())} · share location · show card</small></span></button>
   <div class="card" data-act="open" data-n="ask" style="cursor:pointer;background:linear-gradient(135deg,#1b2a55,#12203f);border-color:#2f4a8f">
     <div style="display:flex;align-items:center;gap:12px"><div style="font-size:2rem">🤖</div><div style="flex:1"><div style="display:flex;gap:8px;align-items:center"><b style="font-size:1.05rem">AI assistant</b><span class="badge b-ice">AI</span></div><div class="small muted">Describe what is happening. Get calm, step-by-step help from the verified guides.</div></div><span class="chev">›</span></div>
     <div class="chips" style="margin-top:10px"><span class="chip" data-act="askq" data-q="I feel dizzy near my heater">Dizzy near a heater</span><span class="chip" data-act="askq" data-q="Power is out and it is freezing. What should I do?">Power is out</span></div></div>
+  ${(!S.hideNudge&&!S.demoProfile&&!p.name&&!(p.contacts||[]).some(c=>c.phone))?`<div class="card" style="border-color:#2f6b4a;background:#0f2a1f"><b>🪪 Finish your emergency card</b><p class="small muted">Add your name, health notes and contacts so responders can help you faster. About 2 minutes.</p><div class="btnrow"><button class="btn sm green" data-act="finishprofile">Finish now</button><button class="btn sm ghost" data-act="hidenudge">Later</button></div></div>`:''}
   <div class="tiles">
     <div class="tile" data-act="tool" data-n="light"><span class="e">🔦</span><span>Screen light</span></div>
     <div class="tile" data-act="tool" data-n="sos"><span class="e">🆘</span><span>SOS flash</span></div>
@@ -258,25 +272,74 @@ function priority(p,tempC){
   if(tempC!=null){if(tempC<=-7)s+=2;else if(tempC<=3)s+=1} if(p.heat==='brazier'||p.heat==='none')s+=2; return s;
 }
 const DEMO=[{name:'Mrs. Rivera (demo)',age:86,alone:true,addr:'12 Pine St, apt 2B',heat:'brazier',hrs:9},{name:'Mr. Okafor (demo)',age:79,alone:true,addr:'3 Maple Ave',heat:'none',hrs:7},{name:'Costa family (demo)',age:34,alone:false,infant:true,addr:'40 Oak Rd (baby, 8 months)',heat:'wood',hrs:8},{name:'Mrs. Chen (demo)',age:72,alone:true,addr:'5 Elm Sq',heat:'electric',hrs:2},{name:'Mr. Lee (demo)',age:68,alone:false,addr:'9 Birch Ln',heat:'gas',hrs:1}];
+/* The risk flags are shown openly (not a single magic score) so a responder can judge for themselves. Illustrative, not a validated triage tool. */
+function flagsOf(p){const f=[];if(p.age)f.push('Age '+p.age);if(p.alone)f.push('Lives alone');if(p.infant)f.push('Infant at home');if(p.heat==='none')f.push('No heating');else if(p.heat==='brazier')f.push('Charcoal brazier (CO risk)');else if(p.heat&&p.heat!=='?')f.push('Heating: '+p.heat);const h=(Date.now()-p.last)/HOUR;if(h>=S.win)f.push(Math.floor(h)+' h without contact');return f}
+function handoverRows(){
+  const a=analyze(W), temp=a?a.minApp:null;
+  const list=S.circle.map(c=>({name:c.name,age:+c.age||0,alone:c.alone,addr:c.addr||'',phone:c.phone||'',note:c.note||'',heat:'?',last:c.last,demo:!!c.demo}));
+  if(S.demo)DEMO.forEach(d=>list.push({...d,phone:'',note:'',last:Date.now()-d.hrs*HOUR,demo:true}));
+  list.forEach(p=>{p.s=priority(p,temp);p.flags=flagsOf(p)});
+  return list.sort((x,y)=>y.s-x.s||x.last-y.last);
+}
+function handoverText(){
+  const L=handoverRows(), when=new Date().toLocaleString();
+  return `CASA QUENTE: WELFARE-CHECK HANDOVER\nGenerated ${when}${S.sim?' (SIMULATED DEMO DATA)':''}\nCompiled by a neighbour. Self-reported, NOT verified. Contains personal data: share only with responders you choose.\n\n`+
+    L.map((p,i)=>`${i+1}. ${p.name}${p.demo?' [DEMO]':''}\n   ${p.flags.join('; ')||'no flags'}\n   Address: ${p.addr||'not given'}${p.phone?'\n   Phone: '+p.phone:''}${p.note?'\n   Notes: '+p.note:''}\n   Last contact: ${Math.floor((Date.now()-p.last)/HOUR)} h ago`).join('\n\n');
+}
+function handoverCsv(){
+  const q=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v)&&!/^\+?[\d\s()-]+$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Order','Name','Age','Address','Phone','Lives alone','Infant','Heating','Hours since contact','Flags','Notes','Demo data']];
+  handoverRows().forEach((p,i)=>rows.push([i+1,p.name,p.age||'',p.addr,p.phone,p.alone?'yes':'no',p.infant?'yes':'no',p.heat,Math.floor((Date.now()-p.last)/HOUR),p.flags.join('; '),p.note,p.demo?'yes':'no']));
+  return rows.map(r=>r.map(q).join(',')).join('\r\n');
+}
+function circlePhones(){return [...new Set([...(S.p.contacts||[]).map(c=>c.phone),...S.circle.map(c=>c.phone)].map(x=>String(x||'').replace(/[^\d+]/g,'')).filter(x=>x.length>=3))]}
+function tellCircle(kind){
+  const nums=circlePhones(); if(!nums.length){toast('Add a phone number to a contact or a circle person first');return}
+  const nm=S.p.name?S.p.name+': ':'', addr=S.p.address||S.p.city||'';
+  const msg=kind==='ok'?`${nm}I'm OK. Sent from Casa Quente.`:`HELP. ${nm}I need help${addr?' at '+addr:''}. Please call me. If you cannot reach me, call ${emNum()}. Sent from Casa Quente.`;
+  const a=document.createElement('a');a.href='sms:'+nums.join(',')+'?&body='+encodeURIComponent(msg);document.body.appendChild(a);a.click();a.remove();
+}
+function visitSheet(id){
+  const c=S.circle.find(x=>x.id==id); if(!c)return; const em=esc(emNum());
+  sheet(`<h2>🚪 Checking on ${esc(c.name)}</h2>
+  <div class="callout red small"><b>Safety first.</b> Never go in alone if you smell gas or fumes, hear a CO alarm, or feel dizzy or sick near the door. Stay outside and call <b>${em}</b>.</div>
+  <h3 style="margin:14px 0 4px">1. Call first, and ask</h3>
+  <ol class="steps"><li>Are you warm? Is anyone cold, confused or very sleepy?</li><li>Is anything burning indoors for heat (stove, brazier, generator)? Is a CO alarm sounding?</li><li>Do you have medicines, food, water and a charged phone?</li><li>Can you get to a warm place? Do you need a lift?</li></ol>
+  <h3 style="margin:14px 0 4px">2. No answer?</h3>
+  <ol class="steps"><li>Call again in 10 minutes and try a neighbour or relative.</li><li>Knock loudly from outside and look through a window.</li><li>Still no answer and you are worried: call <b>${em}</b> and give the address. Do not force the door.</li></ol>
+  <h3 style="margin:14px 0 8px">3. Log the result</h3>
+  <div class="btnrow"><button class="btn sm green" data-act="okperson" data-id="${c.id}" data-close="1">✅ They're OK</button><a class="btn sm red" href="tel:${em}">🚑 Needs help: call ${em}</a><button class="btn sm ghost" data-act="closesheet">No answer</button></div>`);
+}
 SCREENS.circle=()=>{
-  const seg=`<div class="btnrow" style="margin-bottom:14px"><button class="btn sm ${circleView==='mine'?'':'ghost'}" data-act="cview" data-v="mine">My circle</button><button class="btn sm ${circleView==='resp'?'':'ghost'}" data-act="cview" data-v="resp">Responder view</button></div>`;
+  const seg=`<div class="btnrow" style="margin-bottom:14px"><button class="btn sm ${circleView==='mine'?'':'ghost'}" data-act="cview" data-v="mine">My circle</button><button class="btn sm ${circleView==='resp'?'':'ghost'}" data-act="cview" data-v="resp">Responder handover</button></div>`;
   const a=analyze(W), temp=a?a.minApp:null;
   if(circleView==='resp'){
-    const list=[...S.circle.map(c=>({name:c.name,age:+c.age||0,alone:c.alone,addr:c.addr||'',heat:'?',last:c.last,demo:false}))];
-    if(S.demo)DEMO.forEach(d=>list.push({...d,last:Date.now()-d.hrs*HOUR,demo:true}));
-    list.forEach(p=>p.s=priority(p,temp)); list.sort((x,y)=>y.s-x.s);
-    return `${topbar('Responder view','Who to reach first')}${seg}
+    const list=handoverRows();
+    return `${topbar('Responder handover','Prototype: a welfare-check list')}${seg}
+    <div class="callout amber small"><b>Prototype.</b> Casa Quente does not send this list to anyone. A neighbour makes it and hands it over on paper, by text or as a file. Rows with an amber bar are fictional demo people.</div>
+    <div class="btnrow noprint" style="margin:12px 0"><button class="btn sm" data-act="open" data-n="handover">📄 Open handover sheet</button></div>
     <div class="switch"><span>Include DEMO people (fictional)</span><div class="toggle ${S.demo?'on':''}" data-act="demo"></div></div>
-    ${list.length?list.map(p=>{const h=(Date.now()-p.last)/HOUR,lv=p.s>=6?['b-red','HIGH']:p.s>=4?['b-amber','MEDIUM']:['b-green','LOW'];return `<div class="card" style="margin-top:10px;${p.demo?'border-left:4px solid var(--amber)':''}"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(p.name)}</b><span class="badge ${lv[0]}">${lv[1]}</span></div><div class="small muted">${p.age?p.age+' yrs · ':''}${p.alone?'lives alone · ':''}${esc(p.addr||'no address')}</div><div class="small" style="margin-top:6px">⏱ No contact for <b>${Math.floor(h)} h</b>${h>=S.win?' ⚠️':''}</div></div>`}).join(''):'<p class="muted">No people yet.</p>'}
-    <div class="card flat small muted" style="margin-top:12px">Priority = age + lives alone + hours without contact (limit ${S.win} h) + cold outside${temp!=null?' ('+fmt(temp)+')':''} + risky heating. Amber-bar rows are fictional demo data.</div>
-    <div class="callout amber small">Prototype: it does not connect devices. In a real deployment, check-ins would sync to a local council or volunteer network.</div>`;
+    ${list.length?list.map(p=>{const h=(Date.now()-p.last)/HOUR,lv=p.s>=6?['b-red','CHECK FIRST']:p.s>=4?['b-amber','SOON']:['b-green','LATER'];return `<div class="card" style="margin-top:10px;${p.demo?'border-left:4px solid var(--amber)':''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(p.name)}</b><span class="badge ${lv[0]}">${lv[1]}</span></div><div class="small muted">${esc(p.addr||'no address')}</div><div class="chips" style="margin-top:8px">${p.flags.map(f=>`<span class="badge b-gray" style="font-size:.74rem">${esc(f)}</span>`).join('')}</div></div>`}).join(''):'<p class="muted">No people yet.</p>'}
+    <div class="card flat small muted" style="margin-top:12px">Order: highest risk first (age, living alone, infants, risky heating, cold${temp!=null?' '+fmt(temp):''}, hours without contact), then the longest without contact. The flags are shown so a person can judge for themselves. <b>Illustrative only, not a validated triage tool.</b></div>`;
   }
+  const phones=circlePhones().length;
   return `${topbar('My circle','Check on people who may need help')}${seg}
   <div class="card"><b>Check-in limit: ${S.win} h</b><input type="range" id="win" min="1" max="24" value="${S.win}" style="width:100%;margin-top:10px"><div class="small muted">If someone has no contact for longer than this, you will be told to call.</div></div>
+  <div class="btnrow" style="margin:12px 0"><button class="btn sm green" data-act="tellok">📩 Tell my circle I'm OK</button><button class="btn sm red" data-act="tellhelp">🆘 Ask them for help</button></div>
+  ${phones?'':'<p class="small faint" style="margin:-4px 0 10px">Add a phone number to your emergency contacts or to a person below to use these.</p>'}
   <button class="btn" data-act="addperson">＋ Add a person</button>
-  ${S.circle.length?S.circle.map(c=>{const h=(Date.now()-c.last)/HOUR,late=h>=S.win;return `<div class="card" style="margin-top:12px;${late?'border-color:#8a2630;background:#241014':''}"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>${esc(c.name)}</b> ${c.age?`<span class="muted">· ${esc(c.age)}</span>`:''}<div class="small muted">${esc(c.addr||'')}</div></div><span class="badge ${late?'b-red':'b-green'}">${late?'NO CONTACT '+Math.floor(h)+' h':'OK'}</span></div><div class="small muted" style="margin:6px 0 10px">Last contact ${ago(c.last)}</div><div class="btnrow">${c.phone?`<a class="btn sm ${late?'red':'ghost'}" href="tel:${esc(c.phone)}">📞 Call</a><a class="btn sm ghost" href="sms:${esc(c.phone)}">💬 Text</a>`:''}<button class="btn sm green" data-act="okperson" data-id="${c.id}">✅ They're OK</button></div><div style="text-align:right;margin-top:6px"><span class="small faint" data-act="delperson" data-id="${c.id}" style="cursor:pointer;display:inline-block;padding:14px 6px">Remove</span></div></div>`}).join(''):'<div class="card flat" style="margin-top:12px"><b>Nobody yet.</b><p class="small muted">Add a neighbor or relative who lives alone, is older, or is more vulnerable to the cold.</p></div>'}
-  ${S.circle.length?`<button class="btn ghost" style="margin-top:12px" data-act="advance">⏩ Simulate +3 hours (demo)</button>`:''}
+  ${S.circle.length?S.circle.map(c=>{const h=(Date.now()-c.last)/HOUR,late=h>=S.win;return `<div class="card" style="margin-top:12px;${late?'border-color:#8a2630;background:#241014':''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${esc(c.name)}</b> ${c.age?`<span class="muted">· ${esc(c.age)}</span>`:''}<div class="small muted">${esc(c.addr||'')}</div>${c.note?`<div class="small muted">📝 ${esc(c.note)}</div>`:''}</div><span class="badge ${late?'b-red':'b-green'}">${late?'NO CONTACT '+Math.floor(h)+' h':'OK'}</span></div><div class="small muted" style="margin:6px 0 10px">Last contact ${ago(c.last)}</div><div class="btnrow">${c.phone?`<a class="btn sm ${late?'red':'ghost'}" href="tel:${esc(c.phone)}">📞 Call</a><a class="btn sm ghost" href="sms:${esc(c.phone)}">💬 Text</a>`:''}<button class="btn sm ghost" data-act="visit" data-id="${c.id}">🚪 Visiting?</button><button class="btn sm green" data-act="okperson" data-id="${c.id}">✅ They're OK</button></div><div style="text-align:right;margin-top:6px"><span class="small faint" data-act="delperson" data-id="${c.id}" style="cursor:pointer;display:inline-block;padding:14px 6px">Remove</span></div></div>`}).join(''):'<div class="card flat" style="margin-top:12px"><b>Nobody yet.</b><p class="small muted">Add a neighbor or relative who lives alone, is older, or is more vulnerable to the cold.</p></div>'}
+  ${S.circle.length&&S.sim?`<button class="btn ghost" style="margin-top:12px" data-act="advance">⏩ Simulate +3 hours (demo)</button>`:''}
   <p class="small faint" style="margin-top:14px">Contacts are stored only on this device.</p>`;
+};
+SCREENS.handover=()=>{
+  const list=handoverRows();
+  return `${topbar('Handover sheet','Welfare-check list for responders',true)}
+  <div class="callout amber small noprint"><b>Sensitive data.</b> This list has names, addresses and health risks. Share it only with the responders you choose and delete it after the emergency.</div>
+  <div class="card"><b>Casa Quente: welfare-check handover</b><div class="small muted">Generated ${esc(new Date().toLocaleString())}${S.sim?' · <b>SIMULATED DEMO DATA</b>':''}</div><div class="small muted">Compiled by a neighbour. Self-reported, not verified.</div></div>
+  ${list.length?list.map((p,i)=>`<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${i+1}. ${esc(p.name)}</b><span class="small muted">${Math.floor((Date.now()-p.last)/HOUR)} h no contact</span></div><div class="small">${esc(p.addr||'No address given')}${p.phone?' · '+esc(p.phone):''}</div><div class="small muted">${esc(p.flags.join(' · ')||'No flags')}</div>${p.note?`<div class="small">📝 ${esc(p.note)}</div>`:''}</div>`).join(''):'<p class="muted">No people yet. Add someone to your circle first.</p>'}
+  <div class="btnrow noprint" style="margin-top:14px"><button class="btn sm" data-act="print">🖨 Print / PDF</button><button class="btn sm ghost" data-act="hocopy">📋 Copy as text</button><button class="btn sm ghost" data-act="hocsv">⬇ CSV file</button></div>
+  <button class="btn ghost noprint" style="margin-top:14px;color:#ff8c8c" data-act="clearcircle">Delete my circle data</button>`;
 };
 
 SCREENS.more=()=>{
@@ -305,6 +368,7 @@ SCREENS.settings=()=>{
   return `${topbar('Settings','',true)}
   <div class="card"><div class="kv"><span>Location</span><b>${esc(S.p.city||'—')}, ${esc(country().name)}</b></div><div class="kv"><span>Emergency number</span><b>${esc(emNum())}</b></div></div>
   <button class="btn" data-act="editprofile">Edit location, health, household, contacts</button>
+  <div class="switch" style="margin-top:10px"><span>Demo: simulate a blizzard<br><span class="small muted">For presentations. Replaces the real forecast.</span></span><div class="toggle ${S.sim?'on':''}" data-act="simtoggle"></div></div>
   <label class="f">Temperature units</label><select id="units"><option value="auto" ${S.units==='auto'?'selected':''}>Auto (by country)</option><option value="c" ${S.units==='c'?'selected':''}>°C</option><option value="f" ${S.units==='f'?'selected':''}>°F</option></select>
   <label class="f" style="margin-top:24px">Data</label>
   <button class="btn ghost" data-act="refresh">Refresh forecast</button><div style="height:10px"></div>
@@ -398,7 +462,7 @@ function showCard(){
   const p=S.p,c=country(); const cond={heart:'Heart condition',breathing:'Asthma / COPD',diabetes:'Diabetes',mobility:'Limited mobility',device:'Powered medical device'};
   const line=(k,v)=>v?`<div style="margin:10px 0"><div style="font-size:.8rem;color:#666;text-transform:uppercase;letter-spacing:.08em">${k}</div><div style="font-size:1.4rem;font-weight:700">${esc(v)}</div></div>`:'';
   setLayer(`<div class="full" style="background:#fff;color:#000;align-items:stretch;text-align:left;overflow:auto;justify-content:flex-start;padding-top:calc(24px + env(safe-area-inset-top,0px))"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900;color:#c00;font-size:1.2rem">🆘 MEDICAL / EMERGENCY INFO</div><button class="btn sm" style="background:#000;color:#fff" data-act="closesheet">Close</button></div>
-  <div style="font-size:2.2rem;font-weight:900;margin:14px 0">${esc(p.name||'Unnamed')}${p.age?', '+esc(p.age):''}</div>
+  <div style="font-size:2.2rem;font-weight:900;margin:14px 0">${esc(p.name||'(name not set)')}${p.age?', '+esc(p.age):''}</div>
   ${line('Blood type',p.blood)}${line('Conditions',(p.conditions||[]).map(x=>cond[x]).join(', '))}${line('Medications',p.meds)}${line('Allergies',p.allergies)}${line('Address',p.address||p.city)}
   <div style="margin-top:14px;border-top:2px solid #000;padding-top:10px">${(p.contacts||[]).filter(x=>x.phone).map(x=>`<div style="margin:8px 0;font-size:1.3rem"><b>${esc(x.name||'Contact')}</b> ${esc(x.phone)}</div>`).join('')||'<div>No contacts saved.</div>'}</div>
   <div style="margin-top:16px;color:#666">Local emergency number: <b>${esc(c.em)}</b></div></div>`);
@@ -409,6 +473,7 @@ function addPersonSheet(){
   <label class="f">Phone</label><input type="tel" id="pn_phone" inputmode="tel" placeholder="Phone number">
   <label class="f">Age (optional)</label><input type="number" id="pn_age" inputmode="numeric">
   <label class="f">Address / floor (optional)</label><input type="text" id="pn_addr">
+  <label class="f">Access notes (optional)</label><input type="text" id="pn_note" placeholder="e.g. key under the pot, oxygen at home" maxlength="200">
   <div class="switch"><span>Lives alone</span><div class="toggle on" id="pn_alone" data-act="tgl"></div></div>
   <button class="btn" data-act="saveperson">Save</button>`);
 }
@@ -426,10 +491,22 @@ const ACT={
   cview:d=>{circleView=d.v;render()}, demo:()=>{S.demo=!S.demo;save();render()},
   addperson:addPersonSheet, tgl:(d,el)=>el.classList.toggle('on'),
   saveperson:()=>{const n=$('#pn_name').value.trim();if(!n){toast('Enter a name');return}
-    S.circle.push({id:Date.now(),name:n,phone:$('#pn_phone').value.trim(),age:$('#pn_age').value,addr:$('#pn_addr').value.trim(),alone:$('#pn_alone').classList.contains('on'),last:Date.now()});save();setLayer('');render()},
-  okperson:d=>{S.circle.find(c=>c.id==d.id).last=Date.now();save();render();toast('Marked as OK')},
+    S.circle.push({id:Date.now(),name:n,phone:$('#pn_phone').value.trim(),age:$('#pn_age').value,addr:$('#pn_addr').value.trim(),note:$('#pn_note').value.trim().slice(0,200),alone:$('#pn_alone').classList.contains('on'),last:Date.now()});save();setLayer('');render()},
+  okperson:d=>{const c=S.circle.find(c=>c.id==d.id);if(c)c.last=Date.now();save();if(d.close)setLayer('');render();toast('Marked as OK')},
   delperson:d=>{if(!confirm('Remove this person from your circle?'))return;S.circle=S.circle.filter(c=>c.id!=d.id);save();render()},
   advance:()=>{S.circle.forEach(c=>c.last-=3*HOUR);save();render()},
+  tellok:()=>tellCircle('ok'), tellhelp:()=>tellCircle('help'), visit:d=>visitSheet(d.id),
+  hocopy:()=>{navigator.clipboard?.writeText(handoverText());toast('Copied. Share it only with responders you choose.')},
+  hocsv:()=>{const b=new Blob(['\ufeff'+handoverCsv()],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='casa-quente-handover.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},
+  clearcircle:()=>{if(!confirm('Delete everyone in your circle from this phone?'))return;S.circle=[];save();back()},
+  hidenudge:()=>{S.hideNudge=true;save();render()},
+  finishprofile:()=>{editingProfile=true;S.onboarded=false;OB=null;V.stack=[];render();OB.step=2;render()},
+  simtoggle:()=>{S.sim=!S.sim;save();if(S.sim){W=simWeather();render()}else{W=null;render();refreshWeather()}},
+  startdemo:()=>{const d=defaults(),n=Date.now();
+    S={...d,onboarded:true,sim:true,demoProfile:true,p:{...d.p,name:'Alex',country:'US',city:'Chicago',lat:41.85,lon:-87.65,age:'17',people:4,older:true,heating:'wood',address:'12 Pine St (demo)',contacts:[{name:'Mum (demo)',phone:'555-0100'},{name:'',phone:''},{name:'',phone:''}]},
+      circle:[{id:n,name:'Ana next door (demo)',phone:'555-0101',age:'81',addr:'14 Pine St',alone:true,note:'Key under the blue pot',demo:true,last:n-9*HOUR},{id:n+1,name:'Mr. Pereira (demo)',phone:'555-0102',age:'77',addr:'3 Maple Ave',alone:true,note:'',demo:true,last:n-2*HOUR}]};
+    OB=null;W=simWeather();V={tab:'home',stack:[]};save();render()},
+  exitdemo:()=>{if(S.demoProfile){localStorage.removeItem(LS);localStorage.removeItem(LSW);S=load();W=null;OB=null;V={tab:'home',stack:[]};render()}else{S.sim=false;S.circle=S.circle.filter(c=>!c.demo);W=null;save();render();refreshWeather()}},
   askq:d=>{if(V.stack[V.stack.length-1]?.name!=='ask')go('ask');ask(d.q)}, asksend:()=>{const i=$('#askin');const v=i.value;i.value='';ask(v)},
   editprofile:()=>{editingProfile=true;S.onboarded=false;OB=null;V.stack=[];render()},
   reset:()=>{if(confirm('Delete all your data on this device?')){localStorage.removeItem(LS);localStorage.removeItem(LSW);S=load();W=null;OB=null;V={tab:'home',stack:[]};render()}},
