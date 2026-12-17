@@ -3,7 +3,7 @@
 // The model may only rephrase the verified guide that the app matched. Anything else is refused.
 import GUIDES from './guides.json' with {type:'json'};
 
-const MODELS=[process.env.GROQ_MODEL,'llama-3.1-8b-instant','openai/gpt-oss-20b','llama-3.3-70b-versatile'].filter(Boolean);
+const MODELS=[process.env.GROQ_MODEL,'openai/gpt-oss-20b','llama-3.1-8b-instant','llama-3.3-70b-versatile'].filter(Boolean);
 const RED=/(can'?t breathe|cannot breathe|not breathing|unconscious|unresponsive|won'?t wake|passed out|collapsed|seizure|chest pain|stopped shivering|blue lips|severe bleeding|choking)/i;
 const hits=new Map(); // best-effort per-IP limit (resets on cold start)
 function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<10*60e3);a.push(now);hits.set(ip,a);return a.length>12}
@@ -35,14 +35,16 @@ GUIDE:\n${guide}`;
       const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),9000);
       const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal:ctl.signal,
         headers:{'content-type':'application/json',authorization:'Bearer '+key},
-        body:JSON.stringify({model,temperature:0.2,max_tokens:260,messages:[{role:'system',content:system},{role:'user',content:q}]})});
+        // reasoning models spend part of max_tokens "thinking": keep it low and leave room for the answer
+        body:JSON.stringify({model,temperature:0.2,max_tokens:700,...(model.startsWith('openai/gpt-oss')?{reasoning_effort:'low'}:{}),messages:[{role:'system',content:system},{role:'user',content:q}]})});
       clearTimeout(t);
       if(r.status===401||r.status===403)return json({error:'auth'},502);
       if(r.status===429)return json({error:'quota'},429);
-      if(!r.ok){lastErr=model+' '+r.status;continue}   // wrong or retired model id: try the next one
-      const j=await r.json(); const text=j.choices?.[0]?.message?.content?.trim();
-      if(text)return json({text,model});
-    }catch(e){lastErr=model+' '+(e.name||'err')}
+      if(!r.ok){lastErr+=model+' '+r.status+'; ';continue}   // wrong or retired model id: try the next one
+      const j=await r.json(); const c=j.choices?.[0]; const text=c?.message?.content?.trim();
+      if(text&&c.finish_reason!=='length')return json({text,model});
+      lastErr+=model+' empty/truncated; ';
+    }catch(e){lastErr+=model+' '+(e.name||'err')+'; '}
   }
   return json({error:'upstream',detail:lastErr},502);
 };
