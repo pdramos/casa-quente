@@ -305,27 +305,33 @@ SCREENS.ask=()=>{
   <div class="chatbar" style="position:absolute;left:0;right:0;bottom:0"><input type="text" id="askin" placeholder="Describe what's happening…" enterkeyhint="send"><button data-act="asksend">➤</button></div>`;
 };
 const guideCard=g=>`${g.icon} <b>${esc(g.title)}</b><br>${esc(g.summary)}<ol>${g.do.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${g.call?`<div class="small" style="margin:6px 0">📞 ${esc(g.call)}</div>`:''}<button class="btn sm" data-act="open" data-n="guide" data-id="${g.id}">Open full guide</button>`;
-/* Optional AI wording via our own server function (the API key lives only on the server). Returns null on any problem. */
-async function askAI(q,g){
+/* AI assistant: our own server function holds the API key. Returns null on any problem so the app falls back to the verified guides. */
+async function askAI(q,guideId,history){
   try{
-    const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),9500);
-    const r=await fetch('/api/ask',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json'},body:JSON.stringify({q:q.slice(0,300),guide:g.id,em:emNum()})});
+    const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch('/api/ask',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json'},body:JSON.stringify({q:q.slice(0,300),guide:guideId,em:emNum(),history})});
     clearTimeout(t); if(!r.ok)return null; const j=await r.json(); return j.text||null;
   }catch(e){return null}
 }
 function refreshChat(){ if(V.stack[V.stack.length-1]?.name!=='ask')return; const c=$('#chat'); if(!c)return; c.innerHTML=chatLog.map(m=>`<div class="msg ${m.bot?'bot':'me'} ${m.alert?'alert':''}">${m.html}</div>`).join(''); $('#screen').scrollTop=$('#screen').scrollHeight; }
 function ask(q){
-  q=q.trim(); if(!q)return; chatLog.push({me:1,html:esc(q)});
+  q=q.trim(); if(!q)return;
+  const hist=chatLog.filter(m=>m.text).slice(-4).map(m=>({role:m.bot?'assistant':'user',content:m.text}));
+  chatLog.push({me:1,html:esc(q),text:q});
   const r=askAssistant(q);
   if(r.flag)chatLog.push({bot:1,alert:1,html:`<b>⚠️ This sounds like an emergency.</b><br>Call <b>${esc(emNum())}</b> now. Do not wait.<br><br><a class="btn red" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a><div class="small" style="margin-top:8px">While you wait: stay with the person, keep them warm and still, and follow the dispatcher's instructions.</div>`});
-  else if(r.guide){
-    const g=r.guide, staticHtml=guideCard(g), msg={bot:1,html:'<span class="muted">Checking the verified guide…</span>'};
+  else{
+    const g=r.guide||null, msg={bot:1,html:'<span class="muted">🤖 Thinking…</span>'};
+    const fallback=g?guideCard(g):`I can help with winter emergencies and safety. Try <i>cold, frostbite, carbon monoxide, power outage, car stuck, flood</i>, or browse the <a href="#" data-act="tab" data-v="guides">Guides</a>. If someone is in danger, call <b>${esc(emNum())}</b>.`;
     chatLog.push(msg);
     if(navigator.onLine&&location.protocol!=='file:'){
-      askAI(q,g).then(t=>{msg.html=t?`<span class="badge b-ice">🤖 AI</span> ${g.icon} <b>${esc(g.title)}</b><div style="margin:6px 0;white-space:pre-line">${esc(t)}</div><div class="small faint">AI wording of the verified guide. Not medical advice.</div><div style="height:8px"></div><button class="btn sm" data-act="open" data-n="guide" data-id="${g.id}">Open full guide</button>`:staticHtml;refreshChat()});
-    } else msg.html=staticHtml;
+      askAI(q,g?g.id:'all',hist).then(t=>{
+        if(t){msg.text=t;msg.html=`<span class="badge b-ice">🤖 AI</span> ${g?g.icon+' <b>'+esc(g.title)+'</b>':''}<div style="margin:6px 0;white-space:pre-line">${esc(t)}</div><div class="small faint">AI answer based on our verified guides. Not medical advice.</div><div style="height:8px"></div>${g?`<button class="btn sm" data-act="open" data-n="guide" data-id="${g.id}">Open full guide</button>`:`<button class="btn sm ghost" data-act="tab" data-v="guides">Browse guides</button>`}`}
+        else msg.html=fallback;
+        refreshChat();
+      });
+    } else msg.html=fallback;
   }
-  else chatLog.push({bot:1,html:`I couldn't match that to a verified guide. Try words like <i>cold, frostbite, carbon monoxide, power outage, car stuck, flood</i>, or browse the <a href="#" data-act="tab" data-v="guides">Guides</a>. If someone is in danger, call <b>${esc(emNum())}</b>.`});
   V.stack[V.stack.length-1].keep=false; render(); const c=$('#screen'); c.scrollTop=c.scrollHeight; setTimeout(()=>$('#askin')?.focus(),0);
 }
 
