@@ -9,13 +9,13 @@ An installable, offline-capable web app that helps people, communities and first
 - **Live cold risk** from the real forecast (Open-Meteo): feels-like temperature, snow, freezing rain, wind and thaw/flood signals, raised one level for vulnerable households.
 - **SOS**: one-tap call to your country's emergency number, share your GPS location by text, full-screen emergency card for responders.
 - **Emergency tools**: screen light, Morse S.O.S. flash, siren.
-- **9 quick guides**: hypothermia, frostbite, carbon monoxide, power outage, stuck in a car, driving, ice and shoveling, thaw and flooding, babies/older adults/pets, heater and fire safety.
+- **11 quick guides**: hypothermia, frostbite, carbon monoxide, power outage, stuck in a car, driving, ice and shoveling, thin ice and falling through, thaw and flooding, babies/older adults/pets, heater and fire safety.
 - **72-hour plan** generated from your profile, with progress tracking and print/PDF.
 - **Circle**: check in on neighbors and relatives; get told who to call when they go quiet.
 - **Responder view**: prioritizes who to reach first (demo data is fictional and marked as such).
-- **Ask Casa Quente**: type a situation, get the matching verified guide. Red-flag phrases (e.g. "unconscious") go straight to "call now". No AI is used, so it cannot invent advice.
+- **AI assistant**: ask anything about a winter situation. An AI model (Groq, through a small Netlify function that keeps the API key on the server) answers **only from our verified guides** and refuses anything else. Emergency phrases (no pulse, CO alarm sounding, gas smell, fire, someone through the ice, self-harm…) **never reach the AI**: the app answers instantly with "call now" and the right steps. If the AI is offline or unavailable, the app shows the matching guide instead.
 - **Training**: two scenarios (Blackout night, Stuck in the snow) that teach when to call, visit or dial emergency services, and why carbon monoxide changes everything.
-- **Offline** (service worker) and **private** (no accounts, data stays on the device).
+- **Offline** (service worker) and **private by design**: no accounts, and your profile, contacts and plan stay on the device. Sent over the internet: approximate coordinates to Open-Meteo for the forecast and, only when you use the AI assistant online, the messages you type there (to our server and Groq).
 
 ## Run
 Serve this folder over HTTP (needed for the service worker) and open it on a phone:
@@ -25,10 +25,12 @@ Serve this folder over HTTP (needed for the service worker) and open it on a pho
 On iPhone: Safari → Share → **Add to Home Screen**.
 
 ## Built with
-Plain HTML, CSS and JavaScript (no frameworks, no build step), Open-Meteo API (weather + geocoding), Web Audio, Wake Lock, Geolocation, Service Worker, Web App Manifest.
+Plain HTML, CSS and JavaScript (no frameworks), one Netlify Function + Groq for the AI assistant, Open-Meteo API (weather + geocoding), Web Audio, Wake Lock, Geolocation, Service Worker, Web App Manifest.
 
 ## Honest notes (edit before submitting)
 - Code written with the help of Claude (AI) and reviewed and tested by me. Guide texts are simplified from widely published winter-safety and first-aid advice. **Check them against official sources before submitting.**
 - Web apps on iPhone cannot switch on the camera flashlight, so "Screen light" uses the display.
 - Emergency numbers are in `js/data.js`: verify those for your country.
-- The responder view does not sync between devices; it demonstrates the prioritization logic with fictional data.
+- The responder view does not sync between devices; it demonstrates the prioritization logic with fictional data. The scoring is illustrative, not validated.
+- Alerts are computed when you open the app; a web app cannot push background alerts without a server.
+- First load needs internet; after that the app shell, guides, plan and card work offline (the AI assistant and live forecast need a connection).

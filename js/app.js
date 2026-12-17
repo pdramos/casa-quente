@@ -9,11 +9,33 @@ const LS='cq_v2', LSW='cq_weather';
 function guessCountry(){try{const r=(navigator.language||'').split('-')[1];if(r&&COUNTRIES.some(c=>c.code===r.toUpperCase()))return r.toUpperCase()}catch(e){}return 'US'}
 function defaults(){return {onboarded:false,units:'auto',win:6,demo:true,hideInstall:false,checks:{},circle:[],
   p:{name:'',country:guessCountry(),city:'',lat:null,lon:null,age:'',conditions:[],meds:'',allergies:'',blood:'',address:'',housing:'apartment',people:2,infant:false,child:false,older:false,heating:'electric',pets:false,car:false,contacts:[{name:'',phone:''},{name:'',phone:''},{name:'',phone:''}]}}}
-function load(){try{const d=defaults(),s=JSON.parse(localStorage.getItem(LS)||'null');if(!s)return d;return {...d,...s,p:{...d.p,...(s.p||{})}}}catch(e){return defaults()}}
+/* Anything read back from localStorage may be old, edited or corrupted: coerce it to a safe shape so the app can never start blank. */
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x), str=x=>typeof x==='string'?x:(x==null?'':String(x)), num=(x,d)=>Number.isFinite(+x)&&x!==''&&x!==null?+x:d;
+function sane(s,d){
+  if(!isObj(s))return d;
+  const o={...d,...s}, p={...d.p,...(isObj(s.p)?s.p:{})};
+  for(const k of ['name','city','meds','allergies','blood','address','age','housing','heating'])p[k]=str(p[k]).slice(0,120);
+  p.lat=p.lat==null?null:num(p.lat,null); p.lon=p.lon==null?null:num(p.lon,null); if(p.lat==null||p.lon==null){p.lat=null;p.lon=null}
+  if(!COUNTRIES.some(c=>c.code===p.country))p.country=guessCountry();
+  p.people=Math.min(20,Math.max(1,num(p.people,2)));
+  p.conditions=Array.isArray(p.conditions)?p.conditions.map(str):[];
+  p.contacts=(Array.isArray(p.contacts)?p.contacts.filter(isObj):[]).map(c=>({name:str(c.name).slice(0,80),phone:str(c.phone).slice(0,40)}));
+  while(p.contacts.length<3)p.contacts.push({name:'',phone:''});
+  o.p=p;
+  o.circle=(Array.isArray(o.circle)?o.circle.filter(isObj):[]).map((c,i)=>({...c,id:num(c.id,Date.now()+i),name:str(c.name).slice(0,80),phone:str(c.phone).slice(0,40),age:str(c.age).slice(0,10),addr:str(c.addr).slice(0,160),alone:!!c.alone,last:num(c.last,Date.now())}));
+  o.checks=isObj(o.checks)?o.checks:{};
+  o.win=num(o.win,6)>0?num(o.win,6):6;
+  if(!['auto','c','f'].includes(o.units))o.units='auto';
+  o.onboarded=!!o.onboarded; o.demo=o.demo!==false; o.hideInstall=!!o.hideInstall;
+  return o;
+}
+function load(){try{const d=defaults(),s=JSON.parse(localStorage.getItem(LS)||'null');return s?sane(s,d):d}catch(e){return defaults()}}
 let S=load();
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 let V={tab:'home',stack:[]}, W=null, OB=null, editingProfile=false, chatLog=[];
 try{W=JSON.parse(localStorage.getItem(LSW)||'null')}catch(e){}
+const validW=w=>!!(w&&isObj(w)&&isObj(w.cur)&&Number.isFinite(+w.cur.app)&&Array.isArray(w.hours)&&w.hours.length&&w.hours.every(h=>h&&Number.isFinite(+h.app)&&Number.isFinite(+h.temp)));
+if(!validW(W))W=null;
 
 const country=()=>COUNTRIES.find(c=>c.code===S.p.country)||COUNTRIES[COUNTRIES.length-1];
 const emNum=()=>country().em;
@@ -26,12 +48,12 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 async function fetchWeather(){
   const p=S.p; if(p.lat==null)return null;
   try{
-    const url=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,apparent_temperature,precipitation,snowfall,weather_code,wind_speed_10m&forecast_hours=48&timezone=auto`;
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${(+p.lat).toFixed(2)}&longitude=${(+p.lon).toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,apparent_temperature,precipitation,snowfall,weather_code,wind_speed_10m&forecast_hours=48&timezone=auto`;
     const r=await fetch(url); if(!r.ok)throw 0; const j=await r.json();
-    const h=j.hourly; const hours=h.time.map((t,i)=>({t,temp:h.temperature_2m[i],app:h.apparent_temperature[i],prec:h.precipitation[i],snow:h.snowfall[i],code:h.weather_code[i],wind:h.wind_speed_10m[i]}));
+    const h=j.hourly; if(j.current==null||j.current.apparent_temperature==null||j.current.temperature_2m==null)throw 0; const hours=h.time.map((t,i)=>({t,temp:h.temperature_2m[i],app:h.apparent_temperature[i],prec:h.precipitation[i],snow:h.snowfall[i],code:h.weather_code[i],wind:h.wind_speed_10m[i]})).filter(x=>x.temp!=null&&x.app!=null); if(!hours.length)throw 0;
     W={at:Date.now(),lat:p.lat,lon:p.lon,cur:{temp:j.current.temperature_2m,app:j.current.apparent_temperature,code:j.current.weather_code,wind:j.current.wind_speed_10m},hours};
     localStorage.setItem(LSW,JSON.stringify(W)); return W;
-  }catch(e){ return W&&W.lat===p.lat?W:null; }
+  }catch(e){ return validW(W)&&W.lat===p.lat?W:null; }
 }
 const LEVELS=[['LOW','low'],['ELEVATED','elevated'],['HIGH','high'],['EXTREME','extreme']];
 function vulnerable(){const p=S.p,a=+p.age;return p.infant||p.older||(a&&(a<5||a>=65))||(p.conditions||[]).some(c=>['heart','breathing','device','mobility'].includes(c))}
@@ -108,7 +130,7 @@ function renderOb(sc){
       <div class="feat"><div class="e">📡</div><div><b>Live cold risk</b><div class="small muted">Forecast-based alerts for your exact place</div></div></div>
       <div class="feat"><div class="e">🆘</div><div><b>SOS and emergency card</b><div class="small muted">The right number for your country, one tap away</div></div></div>
       <div class="feat"><div class="e">🤝</div><div><b>Check on your neighbors</b><div class="small muted">Spot who has gone quiet before it is too late</div></div></div>
-      <div class="feat"><div class="e">📴</div><div><b>Works offline</b><div class="small muted">Your data stays on this phone</div></div></div>
+      <div class="feat"><div class="e">📴</div><div><b>Works offline</b><div class="small muted">Your profile stays on this phone</div></div></div>
     </div></div>`;
   if(st==='where') body=`<h1>Where are you?</h1><p class="muted">We use this for local weather, your emergency number and your units.</p>
     <label class="f">Country</label><select data-bind="country">${COUNTRIES.map(c=>`<option value="${c.code}" ${p.country===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
@@ -116,7 +138,7 @@ function renderOb(sc){
     <div id="cityres">${(OB.results||[]).map((r,i)=>`<div class="li" data-act="pickcity" data-i="${i}"><div class="ico">📍</div><div class="t"><b>${esc(r.name)}</b><span>${esc([r.admin1,r.country].filter(Boolean).join(', '))}</span></div></div>`).join('')}${OB.results&&!OB.results.length?'<p class="muted">No results. Try another spelling.</p>':''}</div>
     <div style="margin-top:12px"><button class="btn ghost" data-act="geoloc">📍 Use my current location</button></div>
     ${p.lat!=null?`<div class="card ok" style="margin-top:14px">✅ Location set: <b>${esc(p.city||'Current location')}</b></div>`:''}
-    <div class="card flat" style="margin-top:14px"><div class="small muted">Emergency number for ${esc(COUNTRIES.find(c=>c.code===p.country).name)}</div><div style="font-size:2rem;font-weight:800">${esc(COUNTRIES.find(c=>c.code===p.country).em)}</div><div class="small muted">${esc(COUNTRIES.find(c=>c.code===p.country).note)}</div></div>`;
+    <div class="card flat" style="margin-top:14px"><div class="small muted">Emergency number for ${esc((COUNTRIES.find(c=>c.code===p.country)||COUNTRIES[COUNTRIES.length-1]).name)}</div><div style="font-size:2rem;font-weight:800">${esc((COUNTRIES.find(c=>c.code===p.country)||COUNTRIES[COUNTRIES.length-1]).em)}</div><div class="small muted">${esc((COUNTRIES.find(c=>c.code===p.country)||COUNTRIES[COUNTRIES.length-1]).note)}</div></div>`;
   if(st==='you') body=`<h1>About you</h1><p class="muted">Used to personalize your risk level, guides and emergency card. Everything is optional.</p>
     <label class="f">First name</label><input type="text" data-bind="name" value="${esc(p.name)}" autocomplete="given-name">
     <label class="f">Age</label><input type="number" inputmode="numeric" data-bind="age" value="${esc(p.age)}" placeholder="e.g. 17">
@@ -252,7 +274,7 @@ SCREENS.circle=()=>{
   return `${topbar('My circle','Check on people who may need help')}${seg}
   <div class="card"><b>Check-in limit: ${S.win} h</b><input type="range" id="win" min="1" max="24" value="${S.win}" style="width:100%;margin-top:10px"><div class="small muted">If someone has no contact for longer than this, you will be told to call.</div></div>
   <button class="btn" data-act="addperson">＋ Add a person</button>
-  ${S.circle.length?S.circle.map(c=>{const h=(Date.now()-c.last)/HOUR,late=h>=S.win;return `<div class="card" style="margin-top:12px;${late?'border-color:#8a2630;background:#241014':''}"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>${esc(c.name)}</b> ${c.age?`<span class="muted">· ${esc(c.age)}</span>`:''}<div class="small muted">${esc(c.addr||'')}</div></div><span class="badge ${late?'b-red':'b-green'}">${late?'NO CONTACT '+Math.floor(h)+' h':'OK'}</span></div><div class="small muted" style="margin:6px 0 10px">Last contact ${ago(c.last)}</div><div class="btnrow">${c.phone?`<a class="btn sm ${late?'red':'ghost'}" href="tel:${esc(c.phone)}">📞 Call</a><a class="btn sm ghost" href="sms:${esc(c.phone)}">💬 Text</a>`:''}<button class="btn sm green" data-act="okperson" data-id="${c.id}">✅ They're OK</button></div><div style="text-align:right;margin-top:6px"><span class="small faint" data-act="delperson" data-id="${c.id}" style="cursor:pointer">Remove</span></div></div>`}).join(''):'<div class="card flat" style="margin-top:12px"><b>Nobody yet.</b><p class="small muted">Add a neighbor or relative who lives alone, is older, or is more vulnerable to the cold.</p></div>'}
+  ${S.circle.length?S.circle.map(c=>{const h=(Date.now()-c.last)/HOUR,late=h>=S.win;return `<div class="card" style="margin-top:12px;${late?'border-color:#8a2630;background:#241014':''}"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>${esc(c.name)}</b> ${c.age?`<span class="muted">· ${esc(c.age)}</span>`:''}<div class="small muted">${esc(c.addr||'')}</div></div><span class="badge ${late?'b-red':'b-green'}">${late?'NO CONTACT '+Math.floor(h)+' h':'OK'}</span></div><div class="small muted" style="margin:6px 0 10px">Last contact ${ago(c.last)}</div><div class="btnrow">${c.phone?`<a class="btn sm ${late?'red':'ghost'}" href="tel:${esc(c.phone)}">📞 Call</a><a class="btn sm ghost" href="sms:${esc(c.phone)}">💬 Text</a>`:''}<button class="btn sm green" data-act="okperson" data-id="${c.id}">✅ They're OK</button></div><div style="text-align:right;margin-top:6px"><span class="small faint" data-act="delperson" data-id="${c.id}" style="cursor:pointer;display:inline-block;padding:14px 6px">Remove</span></div></div>`}).join(''):'<div class="card flat" style="margin-top:12px"><b>Nobody yet.</b><p class="small muted">Add a neighbor or relative who lives alone, is older, or is more vulnerable to the cold.</p></div>'}
   ${S.circle.length?`<button class="btn ghost" style="margin-top:12px" data-act="advance">⏩ Simulate +3 hours (demo)</button>`:''}
   <p class="small faint" style="margin-top:14px">Contacts are stored only on this device.</p>`;
 };
@@ -293,12 +315,12 @@ SCREENS.about=()=>`${topbar('Safety & sources','',true)}
   <div class="card warn"><b>Not a replacement for emergency services.</b><p class="small">If someone is in danger, call ${esc(emNum())} first. Casa Quente is a hackathon prototype made by a teen builder. Its advice is general and simplified.</p></div>
   <div class="card"><b>How it works</b><p class="small muted">Weather and forecasts come from Open-Meteo. Cold risk comes from the feels-like temperature, snow, ice, wind and thaw signals in the forecast, raised one level if your household is more vulnerable. Guides are fixed texts, not generated live.</p></div>
   <div class="card"><b>What it does not do</b><ul class="small muted" style="padding-left:18px"><li>It cannot call or alert anyone for you in the background.</li><li>Web apps on iPhone cannot switch on the camera flashlight.</li><li>The responder view uses fictional demo data and does not sync between phones.</li><li>Emergency numbers can change: verify yours.</li></ul></div>
-  <div class="card"><b>Privacy</b><p class="small muted">No accounts. Your data stays on this phone. Only your city's coordinates are sent to Open-Meteo to get the forecast.</p></div>`;
+  <div class="card"><b>Privacy</b><p class="small muted">No accounts. Your profile, contacts and plan stay on this phone. What is sent over the internet: your city's approximate coordinates (to Open-Meteo, for the forecast), and, only if you use the AI assistant while online, the messages you type there (to our server and the AI provider, Groq). Do not type names or medical details into the chat.</p></div>`;
 
 /* Assistant */
 SCREENS.ask=()=>{
   const sugg=['I feel dizzy near my heater','What if I get stuck in my car in the snow?','My fingers are white and numb','Power is out. How do I stay warm?','Is the river going to flood after the thaw?'];
-  if(!chatLog.length)chatLog.push({bot:1,html:`<b>Hi${S.p.name?' '+esc(S.p.name):''}. I'm the Casa Quente AI assistant.</b> Tell me what is happening and I'll explain what to do, using only our verified winter-safety guides. I never invent medical advice. In an emergency, call <b>${esc(emNum())}</b>.`});
+  if(!chatLog.length)chatLog.push({bot:1,html:`<b>Hi${S.p.name?' '+esc(S.p.name):''}. I'm the Casa Quente AI assistant.</b> Tell me what is happening and I'll explain what to do, using only our verified winter-safety guides. I never invent medical advice. <span class="muted">Messages you type here are sent to an AI service to answer: do not include names or personal details.</span> In an emergency, call <b>${esc(emNum())}</b>.`});
   return `<div class="topbar" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><div class="iconbtn" data-act="back">‹</div><div><h1>AI assistant</h1><div class="sub">${navigator.onLine?'<span style="color:var(--green)">● AI online</span> · answers from verified guides':'<span style="color:var(--amber)">● Offline</span> · showing verified guides'}</div></div></div></div>
   <div class="chat" id="chat">${chatLog.map(m=>`<div class="msg ${m.bot?'bot':'me'} ${m.alert?'alert':''}">${m.html}</div>`).join('')}</div>
   <div class="chips" style="margin:6px 0 80px">${sugg.map(q=>`<div class="chip" data-act="askq" data-q="${esc(q)}">${esc(q)}</div>`).join('')}</div>
@@ -314,12 +336,19 @@ async function askAI(q,guideId,history){
   }catch(e){return null}
 }
 function refreshChat(){ if(V.stack[V.stack.length-1]?.name!=='ask')return; const c=$('#chat'); if(!c)return; c.innerHTML=chatLog.map(m=>`<div class="msg ${m.bot?'bot':'me'} ${m.alert?'alert':''}">${m.html}</div>`).join(''); $('#screen').scrollTop=$('#screen').scrollHeight; }
+function emergencyHtml(kind){
+  const n=esc(emNum()), call=`<a class="btn red" href="tel:${n}">📞 Call ${n}</a>`;
+  if(kind==='haz')return `<b>⚠️ Get out now.</b><br>Get everyone, including pets, outside right now. Do not stop for belongings. Do not use light switches or lighters. Call <b>${n}</b> from outside and do not go back in.<br><br>${call}`;
+  if(kind==='self')return `<b>You matter, and you are not alone.</b><br>If you are in danger right now, call <b>${n}</b>. Please talk to someone you trust. A local crisis line can help: <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a> lists them by country.<br><br>${call}`;
+  if(kind==='ice')return `<b>⚠️ Someone fell through the ice. Call <b>${n}</b> now.</b><br>Do not walk onto the ice. Reach from the shore with a pole, branch or rope, or throw something that floats. Tell them to kick and keep their arms on the ice.<br><br>${call} <button class="btn sm ghost" data-act="open" data-n="guide" data-id="thinice">Open the guide</button>`;
+  return `<b>⚠️ This sounds like an emergency.</b><br>Call <b>${n}</b> now and say exactly where you are. Stay with the person. If they are not breathing, tell the dispatcher and follow their CPR instructions.<br><br>${call}<div class="small" style="margin-top:8px">While you wait: keep them warm and still, and follow the dispatcher's instructions.</div>`;
+}
 function ask(q){
   q=q.trim(); if(!q)return;
-  const hist=chatLog.filter(m=>m.text).slice(-4).map(m=>({role:m.bot?'assistant':'user',content:m.text}));
+  const hist=chatLog.filter(m=>m.me&&m.text).slice(-3).map(m=>({role:'user',content:m.text})); // only your own earlier questions are sent
   chatLog.push({me:1,html:esc(q),text:q});
   const r=askAssistant(q);
-  if(r.flag)chatLog.push({bot:1,alert:1,html:`<b>⚠️ This sounds like an emergency.</b><br>Call <b>${esc(emNum())}</b> now. Do not wait.<br><br><a class="btn red" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a><div class="small" style="margin-top:8px">While you wait: stay with the person, keep them warm and still, and follow the dispatcher's instructions.</div>`});
+  if(r.flag)chatLog.push({bot:1,alert:1,html:emergencyHtml(r.kind)});
   else{
     const g=r.guide||null, msg={bot:1,html:'<span class="muted">🤖 Thinking…</span>'};
     const fallback=g?guideCard(g):`I can help with winter emergencies and safety. Try <i>cold, frostbite, carbon monoxide, power outage, car stuck, flood</i>, or browse the <a href="#" data-act="tab" data-v="guides">Guides</a>. If someone is in danger, call <b>${esc(emNum())}</b>.`;
@@ -399,7 +428,7 @@ const ACT={
   saveperson:()=>{const n=$('#pn_name').value.trim();if(!n){toast('Enter a name');return}
     S.circle.push({id:Date.now(),name:n,phone:$('#pn_phone').value.trim(),age:$('#pn_age').value,addr:$('#pn_addr').value.trim(),alone:$('#pn_alone').classList.contains('on'),last:Date.now()});save();setLayer('');render()},
   okperson:d=>{S.circle.find(c=>c.id==d.id).last=Date.now();save();render();toast('Marked as OK')},
-  delperson:d=>{S.circle=S.circle.filter(c=>c.id!=d.id);save();render()},
+  delperson:d=>{if(!confirm('Remove this person from your circle?'))return;S.circle=S.circle.filter(c=>c.id!=d.id);save();render()},
   advance:()=>{S.circle.forEach(c=>c.last-=3*HOUR);save();render()},
   askq:d=>{if(V.stack[V.stack.length-1]?.name!=='ask')go('ask');ask(d.q)}, asksend:()=>{const i=$('#askin');const v=i.value;i.value='';ask(v)},
   editprofile:()=>{editingProfile=true;S.onboarded=false;OB=null;V.stack=[];render()},
@@ -407,7 +436,7 @@ const ACT={
   /* onboarding */
   obnext:obNext, obback:()=>{OB.step--;render()},
   findcity:findCity, pickcity:d=>{pickCity(+d.i);render()},
-  geoloc:()=>{if(!navigator.geolocation){toast('Location not available');return}toast('Locating…');navigator.geolocation.getCurrentPosition(pos=>{OB.p.lat=pos.coords.latitude;OB.p.lon=pos.coords.longitude;OB.p.city='Current location';OB.results=null;render()},()=>toast('Could not get your location. Search for your city instead.'),{timeout:9000})},
+  geoloc:()=>{if(!navigator.geolocation){toast('Location not available');return}toast('Locating…');navigator.geolocation.getCurrentPosition(pos=>{OB.p.lat=Math.round(pos.coords.latitude*100)/100;OB.p.lon=Math.round(pos.coords.longitude*100)/100;OB.p.city='Current location';OB.results=null;render()},()=>toast('Could not get your location. Search for your city instead.'),{timeout:9000})},
   chip:d=>{const k=d.key,v=d.val;if(d.multi==='1'){const a=OB.p[k]||[];OB.p[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else OB.p[k]=v;render()},
   flag:d=>{OB.p[d.key]=!OB.p[d.key];render()},
   people:d=>{OB.p.people=Math.min(12,Math.max(1,OB.p.people+ +d.d));render()}
@@ -428,8 +457,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'){if(e.target.id==='as
 const offlineBar=()=>$('#offline').classList.toggle('hidden',navigator.onLine);
 addEventListener('online',()=>{offlineBar();refreshWeather()});addEventListener('offline',offlineBar);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.onboarded&&(!W||Date.now()-W.at>30*60e3))refreshWeather()});
-setInterval(()=>{if(!V.stack.length&&(V.tab==='circle'||V.tab==='home')&&S.onboarded&&!document.querySelector('#sheetwrap,#tool,input:focus'))render()},60000);
+setInterval(()=>{if(!V.stack.length&&(V.tab==='circle'||V.tab==='home')&&S.onboarded&&!document.querySelector('#sheetwrap,#tool,input:focus')){const sc=$('#screen'),y=sc?sc.scrollTop:0;render();if(sc)sc.scrollTop=y}},60000);
 
 /* ---------------- boot ---------------- */
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 offlineBar(); render(); if(S.onboarded)refreshWeather();
+
+/* iOS: when the keyboard opens, shrink the app to the visible area so the chat bar is never hidden behind it */
+if(window.visualViewport){const vv=window.visualViewport,fit=()=>{const a=$('#app');if(!a)return;if(innerWidth<520){a.style.height=vv.height+'px';window.scrollTo(0,0)}else a.style.height='';const sc=$('#screen');if(sc&&document.activeElement&&document.activeElement.id==='askin')sc.scrollTop=sc.scrollHeight};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}

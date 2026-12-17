@@ -3,36 +3,36 @@
 
 const COUNTRIES = [
   // code, name, main emergency number, note, uses Fahrenheit
-  ['US','United States','911','',1],['CA','Canada','911','',0],['MX','Mexico','911','',0],
+  ['US','United States','911','Text-to-911 only works in some areas: call if you can',1],['CA','Canada','911','Text-to-911 is mainly for registered deaf or hard-of-hearing users: call if you can',0],['MX','Mexico','911','',0],
   ['GB','United Kingdom','999','112 also works',0],['IE','Ireland','112','999 also works',0],
-  ['DE','Germany','112','',0],['FR','France','112','SAMU 15, police 17',0],['ES','Spain','112','',0],['PT','Portugal','112','',0],
-  ['IT','Italy','112','',0],['NL','Netherlands','112','',0],['BE','Belgium','112','',0],['LU','Luxembourg','112','',0],
-  ['AT','Austria','112','ambulance 144',0],['CH','Switzerland','144','ambulance; 112 also works',0],
+  ['DE','Germany','112','police 110',0],['FR','France','112','SAMU 15, police 17, fire 18',0],['ES','Spain','112','',0],['PT','Portugal','112','',0],
+  ['IT','Italy','112','ambulance 118',0],['NL','Netherlands','112','',0],['BE','Belgium','112','',0],['LU','Luxembourg','112','',0],
+  ['AT','Austria','112','ambulance 144',0],['CH','Switzerland','112','ambulance 144, police 117, fire 118',0],
   ['SE','Sweden','112','',0],['NO','Norway','113','ambulance; 112 police',0],['DK','Denmark','112','',0],['FI','Finland','112','',0],['IS','Iceland','112','',0],
-  ['PL','Poland','112','',0],['CZ','Czechia','112','',0],['SK','Slovakia','112','',0],['HU','Hungary','112','',0],['RO','Romania','112','',0],
+  ['PL','Poland','112','ambulance 999',0],['CZ','Czechia','112','ambulance 155',0],['SK','Slovakia','112','',0],['HU','Hungary','112','',0],['RO','Romania','112','',0],
   ['BG','Bulgaria','112','',0],['GR','Greece','112','',0],['HR','Croatia','112','',0],['RS','Serbia','112','',0],['EE','Estonia','112','',0],['LV','Latvia','112','',0],['LT','Lithuania','112','',0],
-  ['UA','Ukraine','112','',0],['RU','Russia','112','',0],['TR','Türkiye','112','',0],['KZ','Kazakhstan','112','',0],
+  ['UA','Ukraine','112','ambulance 103',0],['RU','Russia','112','ambulance 103',0],['BY','Belarus','112','ambulance 103',0],['GE','Georgia','112','',0],['AM','Armenia','112','',0],['MD','Moldova','112','',0],['SI','Slovenia','112','',0],['MT','Malta','112','',0],['CY','Cyprus','112','',0],['AL','Albania','112','',0],['MK','North Macedonia','112','',0],['ME','Montenegro','112','',0],['TR','Türkiye','112','',0],['KZ','Kazakhstan','112','ambulance 103',0],
   ['JP','Japan','119','fire / ambulance; police 110',0],['KR','South Korea','119','fire / ambulance; police 112',0],['CN','China','120','ambulance; fire 119, police 110',0],
-  ['IN','India','112','',0],['AU','Australia','000','112 from mobile',0],['NZ','New Zealand','111','',0],
-  ['CL','Chile','131','ambulance; 133 police',0],['AR','Argentina','107','ambulance; 911 police',0],['BR','Brazil','192','ambulance (SAMU); 193 fire',0],
-  ['ZA','South Africa','10177','ambulance; 112 from mobile',0],['OTHER','Other country','112','112 works on most mobile phones worldwide',0]
+  ['IN','India','112','ambulance 108 in many states',0],['AU','Australia','000','112 from mobile',0],['NZ','New Zealand','111','',0],
+  ['CL','Chile','131','ambulance; 133 police',0],['AR','Argentina','911','ambulance 107 in some areas',0],['BR','Brazil','192','ambulance (SAMU); 193 fire',0],
+  ['ZA','South Africa','10177','ambulance; 112 from mobile',0],['OTHER','Other country','112','112 works on many mobile phones worldwide. If it fails, try your local number',0]
 ].map(a=>({code:a[0],name:a[1],em:a[2],note:a[3],f:!!a[4]}));
 
 const GUIDES = [
  {id:'hypothermia',icon:'🥶',title:'Hypothermia',tag:'Cold exposure',color:'ice',
   summary:'Body temperature dropping too low. Can become life-threatening.',
   signs:['Shivering, cold pale skin','Slurred speech, confusion, clumsiness','Drowsiness or very low energy','DANGER: shivering stops, can\'t stay awake, weak breathing'],
-  call:'Call emergency services if the person is confused, very drowsy, stops shivering or is unresponsive.',
-  do:['Move them to a warm, dry place. Handle gently.','Remove wet clothing and wrap in dry blankets, covering head and neck.','Warm the chest, neck and groin first, not the arms and legs.','Use warm (not hot) dry compresses. Insulate them from the cold ground.','If fully awake and able to swallow: warm, sweet, non-alcoholic drinks.','Stay with them and keep monitoring.'],
+  call:'Call emergency services if you think someone has hypothermia. Do not drive them yourself. Stay with them and keep them talking.',
+  do:['Move them to a warm, dry place. Lay them flat and handle gently.','Remove wet clothing and wrap in dry blankets, covering head and neck.','Warm the chest, neck, head and groin first, not the arms and legs.','Use warm (not hot) dry compresses. Insulate them from the cold ground.','Only if fully awake and able to swallow: a warm, sweet, non-alcoholic drink.','Stay with them and keep monitoring.'],
   dont:['Do not use a hot bath or hot shower.','Do not rub or massage their arms and legs.','Do not give alcohol.','Do not apply heating pads directly to the skin.','Do not leave them alone.'],
-  extra:'If they stop breathing, follow the dispatcher\'s CPR instructions.',
+  extra:'Check breathing for up to 60 seconds. If they are not breathing, tell the dispatcher and follow their CPR instructions until help arrives.',
   kw:'cold shivering shiver freezing hypothermia frozen numb confused drowsy sleepy slurred body temperature too cold'},
  {id:'frostbite',icon:'🧊',title:'Frostbite',tag:'Cold injury',color:'ice',
   summary:'Skin and tissue freezing, usually fingers, toes, nose and ears.',
   signs:['Numbness, tingling or stinging','Skin white, grey-yellow or waxy','Skin feels hard or stiff','Later: blisters, black skin'],
-  call:'Seek medical care for any frostbite. Call emergency services if skin is hard, black or the person also has hypothermia.',
-  do:['Get inside. Remove wet clothing, rings and tight items.','Warm gently in warm (not hot) water, about 37–39 °C (98–104 °F), for 20–30 minutes, or use body heat such as armpits.','Cover loosely with dry sterile gauze. Place gauze between fingers and toes.','Raise the area and get medical help.'],
-  dont:['Do not rub the area or use snow.','Do not use direct heat (heater, heating pad, fire).','Do not thaw if it could freeze again.','Do not pop blisters.','Do not walk on frostbitten feet if you can avoid it.'],
+  call:'Seek medical care for any frostbite. Call emergency services if skin is hard or black, there are blisters, or the person is shivering, confused or has slurred speech (hypothermia).',
+  do:['Get inside. Remove wet clothing, rings and tight items.','Frostbitten skin is numb and burns easily: test the water on unaffected skin first. Warm gently in warm (not hot) water, about 37–39 °C (98–104 °F), for 20–30 minutes, or use body heat such as armpits.','Cover loosely with dry sterile gauze. Place gauze between fingers and toes.','Raise the area and get medical help.'],
+  dont:['Do not rub the area or use snow.','Do not use direct heat (heater, heating pad, fire).','Do not rewarm if it could freeze again, or if you must walk on it before reaching help.','Do not pop blisters.','Do not walk on frostbitten feet if you can avoid it.'],
   kw:'frostbite frostnip fingers toes nose ears numb white waxy hard skin blister'},
  {id:'co',icon:'☠️',title:'Carbon monoxide (CO)',tag:'Silent killer',color:'red',
   summary:'Invisible, odorless gas from heaters, generators, stoves and cars. It causes many winter-storm deaths.',
@@ -40,7 +40,7 @@ const GUIDES = [
   call:'ALWAYS call emergency services. Do it from outside.',
   do:['Get everyone, including pets, outside into fresh air right now.','Call emergency services from outside. Do not go back in.','Count heads. Make sure everybody is out.','Tell responders what was running (heater, generator, car).','Get checked by a doctor even if you feel better.'],
   dont:['Never use a generator, grill, camp stove or charcoal inside a home, garage or near windows.','Never heat a home with an oven or stove.','Never run a car in an attached garage, even with the door open.','Do not ignore a CO alarm, even if you feel fine.'],
-  extra:'Prevent it: install CO alarms near bedrooms and test them, keep generators at least 6 m (20 ft) from the house, clear snow from vents, chimneys and exhaust pipes, and service heaters every year.',
+  extra:'Prevent it: install CO alarms near bedrooms and test them, run generators outdoors at least 6 m (20 ft) from any window, door or vent with the exhaust pointing away, clear snow from vents, chimneys and exhaust pipes, and service heaters every year. CO can kill people who are asleep before they feel any symptoms.',
   kw:'carbon monoxide co gas heater generator charcoal grill barbecue brazier stove fumes dizzy headache nausea alarm smell burning exhaust garage fireplace'},
  {id:'blackout',icon:'🔦',title:'Power outage in the cold',tag:'Blackout',color:'amber',
   summary:'How to stay warm, safe and connected when the lights go out.',
@@ -71,19 +71,26 @@ const GUIDES = [
   do:['Walk like a penguin: small shuffling steps with feet slightly out. Wear shoes with grip.','Keep hands out of pockets and carry less.','Shovel in short bursts. Push the snow instead of lifting. Warm up first and take breaks.','Stop immediately if you feel chest pain, dizziness or unusual shortness of breath.','Use salt, sand or cat litter on steps and paths.'],
   dont:['Do not shovel hard if you have heart problems or are out of shape: ask for help.','Do not climb on icy roofs or ladders.','Do not stand under heavy roof snow or icicles.'],
   kw:'ice icy slip fall slipping shovel shoveling heart attack back pain roof icicle sidewalk walking'},
+ {id:'thinice',icon:'🧊',title:'Thin ice and falling through',tag:'Water rescue',color:'red',
+  summary:'Ice is never guaranteed safe. A fall through ice is an emergency: cold water can disable a person within minutes.',
+  signs:['Ice that is grey, slushy, cracked or near moving water','Someone has fallen through or is holding the edge of the ice'],
+  call:'If someone falls through the ice, call emergency services immediately and say exactly where you are.',
+  do:['Stay off frozen lakes, rivers and ponds unless local authorities say the ice is safe.','If someone is in the water: call emergency services first. Shout to them to kick and keep their arms on the ice.','Reach from the shore with a pole, ladder, branch or rope, or throw something that floats. Stay on solid ground.','Once they are out, get them to a warm place and treat for hypothermia (see the Hypothermia guide). Get medical help even if they say they feel fine.','If YOU fall in: stay calm, kick your legs to bring your body flat, reach onto the ice and crawl out the way you came, then roll away from the hole.'],
+  dont:['Do not walk onto the ice to rescue someone: many rescuers fall in too.','Do not go onto ice alone, near moving water or where it looks grey, slushy or cracked.','Do not let children or pets play on frozen water.'],
+  kw:'thin ice frozen lake pond river fell through ice skating skate cracked ice drowning water rescue'},
  {id:'flood',icon:'🌊',title:'Thaw and flooding',tag:'After the snow',color:'ice',
   summary:'Fast warming plus rain melts snow quickly. Rivers, streets and basements can flood.',
   signs:['Rain falling on deep snow','Rivers rising, ice jams, water in the street','Water entering the basement'],
   call:'Call emergency services if you or others are trapped or in fast-moving water.',
-  do:['Move to higher ground and follow local authority orders.','Move valuables, documents and medicines upstairs.','Turn off electricity at the main switch only if you can reach it safely and dry.','Clear storm drains and gutters near your home ahead of time.','Stay away from rivers, ice and swollen streams.'],
+  do:['Move to higher ground and follow local authority orders.','Move valuables, documents and medicines upstairs.','Turn off electricity at the main switch only if you can reach it safely and dry.','Clear storm drains and gutters near your home ahead of time.','Stay away from rivers, ice and swollen streams.','Know where your main water shut-off is. Never thaw a frozen pipe with a flame.'],
   dont:['Do not walk or drive through flood water: 15 cm (6 in) can knock you down and 30 cm (1 ft) can float a car.','Do not touch electrical equipment while wet or standing in water.','Do not return home until authorities say it is safe.'],
   kw:'flood flooding thaw melt melting river basement water rising rain on snow ice jam burst pipe pipes frozen'},
  {id:'vulnerable',icon:'👶',title:'Babies, older adults and pets',tag:'Extra care',color:'violet',
   summary:'Some people lose heat faster or don\'t feel the cold. Check on them more often.',
   signs:[],
-  call:'Call emergency services if a baby is unusually sleepy, floppy, cold to touch or feeding poorly, or if an older adult is confused or shivering uncontrollably.',
-  do:['Babies: dress in one more layer than an adult. Use a sleep sack, not loose blankets. Check the back of the neck: it should feel warm, not hot or cold.','Older adults: many feel the cold less. Keep rooms at about 18 °C (64 °F) or above, check in at least twice a day, and keep medication and warm drinks at hand.','Pets: bring them inside. Check paws for ice and salt. Keep water unfrozen.','Keep emergency contacts on a card by the phone.'],
-  dont:['Do not put babies to sleep with hats, hot water bottles or loose bedding.','Do not assume an older person who says "I\'m fine" is fine: check in again.'],
+  call:'Call emergency services if a baby is unusually sleepy, floppy, cold to touch, has a weak cry or is feeding poorly, or if an older adult is confused or shivering uncontrollably.',
+  do:['Babies: dress in one more layer than an adult and use a sleep sack, not loose blankets. Check the back of the neck: it should feel warm, not hot or cold. Aim for a baby room of about 16–20 °C (61–68 °F) and do not overdress indoors: overheating is also dangerous.','Babies in a blackout: if you hold the baby skin to skin, stay awake. Never sleep with a baby on a sofa, armchair or in a pile of blankets.','Older adults: many feel the cold less. Keep rooms at about 18 °C (64 °F) or above, check in at least twice a day, and keep medication and warm drinks at hand.','Pets: bring them inside. Check paws for ice and salt. Keep water unfrozen.','Keep emergency contacts on a card by the phone.'],
+  dont:['Do not put babies to sleep with hats, hot water bottles or loose bedding.','Do not fall asleep holding a baby on a sofa or armchair.','Do not assume an older person who says "I\'m fine" is fine: check in again.'],
   kw:'baby infant toddler child kid old elderly grandmother grandfather senior pet dog cat animal vulnerable'},
  {id:'heater',icon:'🔥',title:'Heater and fire safety',tag:'Prevention',color:'red',
   summary:'Heating equipment is a leading cause of winter home fires.',
@@ -93,12 +100,18 @@ const GUIDES = [
   kw:'heater fire smoke alarm fireplace space heater electric blanket burn candle chimney flames'}
 ];
 
-const RED_FLAGS = /(can'?t breathe|cannot breathe|difficulty breathing|not breathing|trouble breathing|unconscious|unresponsive|won'?t wake|not waking|passed out|collapsed|seizure|chest pain|stopped shivering|blue lips|turning blue|severe bleeding|choking)/i;
+/* Emergency phrases. They never go to the AI: the app answers immediately with "call now".
+   The server (netlify/functions/ask.mjs) uses the SAME list, generated into redflags.json by scripts/make-guides.mjs. */
+const RF_MED=/(can'?t|cannot|unable to|hard to|trouble|difficulty|struggling to)\s+breath|not breathing|stopped breathing|stops? breathing|gasping|no pulse|\bunconscious|unresponsive|not responding|(won'?t|will not|can'?t|cannot|doesn'?t|does not|not|hard to|difficult to)\s+(wake|waking|rouse)|(passed|blacked) out|faint(ed|ing)|collaps(ed|ing)|seizure|convuls|chest (pain|pressure|tight)|heart attack|\bstroke\b|(stopped|stops|no longer|isn'?t|not)\s+shivering|slurr?ed|confus(ed|ion)|incoherent|(blue|grey|gray|purple)\s+(lips|skin|face|fingers|hands|nails)|turning (blue|grey|gray)|severe(ly)? bleeding|bleeding (a lot|heavily|won'?t stop)|chok(e|ing)|floppy|overdos/i;
+const RF_ICE=/(fell|fallen|falling|went|gone|broke|breaking)\s+(in|through)\s+(the\s+)?(ice|lake|pond|river)|through the ice|under the ice/i;
+const RF_HAZ=/(smell|smells|smelling)\s+(of\s+)?(gas|burning|smoke|fumes)|gas (leak|smell)|(co|carbon monoxide) (alarm|detector)( is| has| keeps| just)?\s*(going off|sounding|beeping|went off)|alarm (is |keeps |just )?(going off|sounding|beeping|went off)|(there'?s|there is) (a )?fire|(is|are|caught|on) fire\b|fire in (the|my|our) (house|home|building|kitchen|room|flat|apartment)|\bsmoke (in|filling|everywhere)/i;
+const RF_SELF=/suicid|kill (my|him|her|them)self|killing myself|want(ed)? to die|end (my|it all)|don'?t want to (live|be here)|self[- ]harm|hurt myself/i;
+function redFlagKind(t){ return RF_SELF.test(t)?'self':RF_ICE.test(t)?'ice':RF_HAZ.test(t)?'haz':RF_MED.test(t)?'med':null; }
 
 /* simple assistant: scores guides by keyword overlap */
 function askAssistant(text){
   const t=text.toLowerCase();
-  if(RED_FLAGS.test(t)) return {flag:true};
+  {const k=redFlagKind(t); if(k) return {flag:true,kind:k};}
   const words=t.replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(w=>w.length>2);
   const stop=new Set(['the','and','what','how','can','should','are','for','with','this','that','have','has','was','you','not','but','from','they','when','will','about','our','out','get','got','does','doing','do','my','is','it','in','on','to','of','a','i']);
   let best=null,bestScore=0;
@@ -109,6 +122,7 @@ function askAssistant(text){
     stuckcar:/(stuck|trapped|stranded).*(car|vehicle|snow)|car.*(stuck|ditch|snow)/,
     frostbite:/frostbite|(fingers?|toes?|nose|ears?).*(white|numb|waxy|hard)/,
     hypothermia:/hypothermia|shivering|can'?t stop shiv/,
+    thinice:/thin ice|frozen (lake|pond|river)|walk(ing)? on (the )?(ice|lake|pond)|skat(e|ing) on/,
     flood:/flood|thaw|rain on snow|river/,
     vulnerable:/\b(baby|infant|newborn|toddler|grandm|grandf|elderly|older (person|adult))\b/
   };
@@ -160,7 +174,7 @@ function buildPlan(p){
   if(p.infant||p.child)S.push({id:'kids',title:'Baby or child',icon:'👶',items:[
     ['k1','Sleep sacks / extra layers. No loose bedding or hot water bottles in the cot'],
     ['k2','Formula, milk, diapers and wipes for 3 days'],
-    ['k3','Keep the child close to you. Check the back of the neck for warmth'],
+    ['k3','Keep the baby warm in layers and a sleep sack. Check the back of the neck. If you hold the baby skin to skin, stay awake: never sleep with a baby on a sofa or in a pile of blankets'],
   ]});
   if(p.older||(p.age&&p.age>=65))S.push({id:'older',title:'Older adult',icon:'👵',items:[
     ['o1','Agree a check-in schedule with a neighbor or family (use the Circle tab)'],

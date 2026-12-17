@@ -1,0 +1,18 @@
+{
+ "self": {
+  "source": "suicid|kill (my|him|her|them)self|killing myself|want(ed)? to die|end (my|it all)|don'?t want to (live|be here)|self[- ]harm|hurt myself",
+  "flags": "i"
+ },
+ "ice": {
+  "source": "(fell|fallen|falling|went|gone|broke|breaking)\\s+(in|through)\\s+(the\\s+)?(ice|lake|pond|river)|through the ice|under the ice",
+  "flags": "i"
+ },
+ "haz": {
+  "source": "(smell|smells|smelling)\\s+(of\\s+)?(gas|burning|smoke|fumes)|gas (leak|smell)|(co|carbon monoxide) (alarm|detector)( is| has| keeps| just)?\\s*(going off|sounding|beeping|went off)|alarm (is |keeps |just )?(going off|sounding|beeping|went off)|(there'?s|there is) (a )?fire|(is|are|caught|on) fire\\b|fire in (the|my|our) (house|home|building|kitchen|room|flat|apartment)|\\bsmoke (in|filling|everywhere)",
+  "flags": "i"
+ },
+ "med": {
+  "source": "(can'?t|cannot|unable to|hard to|trouble|difficulty|struggling to)\\s+breath|not breathing|stopped breathing|stops? breathing|gasping|no pulse|\\bunconscious|unresponsive|not responding|(won'?t|will not|can'?t|cannot|doesn'?t|does not|not|hard to|difficult to)\\s+(wake|waking|rouse)|(passed|blacked) out|faint(ed|ing)|collaps(ed|ing)|seizure|convuls|chest (pain|pressure|tight)|heart attack|\\bstroke\\b|(stopped|stops|no longer|isn'?t|not)\\s+shivering|slurr?ed|confus(ed|ion)|incoherent|(blue|grey|gray|purple)\\s+(lips|skin|face|fingers|hands|nails)|turning (blue|grey|gray)|severe(ly)? bleeding|bleeding (a lot|heavily|won'?t stop)|chok(e|ing)|floppy|overdos",
+  "flags": "i"
+ }
+}

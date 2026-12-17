@@ -48,7 +48,7 @@ const Game=(()=>{
       return done(k,'Mrs. Rivera: she only needed warmth. Save emergency calls for danger signs, like confusion, drowsiness or trouble breathing.','🚑 Responders arrive. She had no emergency, so you used a resource someone else may need. ✅');
     }
     if(k==='jo'){
-      if(a==='call')return done(k,'Jo and baby: with a baby, add one more layer than an adult, use a sleep sack, and check the back of the neck for warmth.','📞 Jo answers. You talk her through layers, a sleep sack and keeping the baby close to her body. ✅');
+      if(a==='call')return done(k,'Jo and baby: with a baby, add one more layer than an adult, use a sleep sack, check the back of the neck for warmth, and never sleep with the baby on a sofa or in a pile of blankets.','📞 Jo answers. You talk her through layers and a sleep sack, and remind her never to fall asleep holding the baby on a sofa. ✅');
       if(a==='visit')return done(k,'Jo and baby: visiting helped, but a call was enough.','🚪 You bring a flask of warm water and a blanket. All fine. ✅');
       return done(k,'Jo and baby: the baby was only cold. Call emergency services if a baby is floppy, very sleepy or feeding poorly.','🚑 You called emergency services without danger signs. All fine, but it was more than needed. ✅');
     }

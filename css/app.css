@@ -177,3 +177,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .offline{background:#2a2108;color:#ffd07a;text-align:center;font-size:.8rem;padding:5px;border-bottom:1px solid #5b4510}
 @media print{#tabbar,.noprint,.topbar .iconbtn{display:none!important}body,#app{background:#fff;color:#000}.card{background:#fff;border-color:#999}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* very long names, addresses or phone numbers wrap instead of being cut off */
+#screen,.msg,.kv b,.li .t{overflow-wrap:anywhere}
+.kv b{min-width:0;text-align:right}
