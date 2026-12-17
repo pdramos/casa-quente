@@ -1,0 +1,12 @@
+[build]
+  publish = "."
+  command = "node scripts/make-guides.mjs"
+
+[functions]
+  directory = "netlify/functions"
+  included_files = ["netlify/functions/guides.json"]
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
