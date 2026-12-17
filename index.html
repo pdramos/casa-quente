@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Casa Quente — Winter Emergency Companion</title>
-<meta name="description" content="Prepare for, manage and respond to winter emergencies: live cold-risk, SOS, emergency card, quick guides, neighbor check-ins and training. Works offline.">
-<meta name="theme-color" content="#0b0f17">
+<title>Casa Quente: winter emergency help</title>
+<meta name="description" content="Winter safety guides, SOS, an emergency card and neighbor check-ins. Works offline.">
+<meta name="theme-color" content="#111418">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,20 +13,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/atkinson-next.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/bricolage.woff2">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="app">
-  <div id="offline" class="offline hidden">You're offline — showing saved data</div>
-  <div id="screen"></div>
-  <nav id="tabbar"></nav>
+  <div id="offline" class="offline hidden" role="status">You are offline. Showing saved data.</div>
+  <div id="screen" role="main"></div>
+  <nav id="tabbar" aria-label="Main"></nav>
   <div id="layer"></div>
-  <div id="toast"></div>
+  <div id="toast" role="status"></div>
 </div>
 <noscript>Casa Quente needs JavaScript.</noscript>
+<script src="js/icons.js"></script>
 <script src="js/data.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/game.js"></script>
+<script src="js/guided.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

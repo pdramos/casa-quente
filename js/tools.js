@@ -50,5 +50,5 @@ const Tools=(()=>{
       cleanup=()=>{try{osc.stop();lfo.stop();ctx.close()}catch(e){}osc=lfo=ctx=null};
     }catch(e){ d.querySelector('p').textContent='Sound is not available on this device.'; }
   }
-  return {light,sos,siren,close};
+  return {light,sos,siren,close,lock,unlock};
 })();

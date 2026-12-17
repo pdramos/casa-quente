@@ -92,8 +92,8 @@ function analyze(w){
   return {lvl,name:LEVELS[lvl][0],cls:LEVELS[lvl][1],minApp,snow24,haz,reasons};
 }
 function actionFor(a){
-  if(!a)return 'Add your location to see local cold risk.';
-  return ['No major winter threat now. A good time to finish your plan.','Prepare: layers, light, charged phone. Check on anyone alone.','Take action: stay in, check on neighbors, avoid unnecessary travel, make sure heating is safe.','Dangerous: limit time outdoors, check on vulnerable people now, know where your nearest shelter is.'][a.lvl];
+  if(!a)return 'Add your town to see your cold risk.';
+  return ['No big cold danger now. Finish your plan while it is calm.','Get ready. Put on layers, find a light, charge your phone. Check on anyone who lives alone.','Stay inside. Check on neighbors. Do not travel unless you must. Make sure your heating is safe.','Danger. Go outside as little as you can. Check on babies, older people and anyone ill now. Find your nearest warm shelter.'][a.lvl];
 }
 
 /* ---------------- ui helpers ---------------- */
@@ -106,7 +106,7 @@ const IC={
 };
 const TABS=[['home','Home'],['guides','Guides'],['plan','My plan'],['circle','Circle'],['more','More']];
 function setLayer(html){const l=$('#layer');l.querySelector('#sheetwrap')?.remove();if(html){const d=document.createElement('div');d.id='sheetwrap';d.innerHTML=html;l.appendChild(d)}}
-const sheet=h=>setLayer(`<div class="scrim" data-act="closesheet"></div><div class="sheet"><div class="grab"></div>${h}</div>`);
+const sheet=h=>{setLayer(`<div class="scrim" data-act="closesheet"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div>${h}</div>`);$('.sheet')?.focus({preventScroll:true})};
 const topbar=(t,sub,back)=>`<div class="topbar"><div style="display:flex;align-items:center;gap:10px">${back?'<div class="iconbtn" data-act="back">‹</div>':''}<div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div></div></div>`;
 function overdueCount(){return S.circle.filter(c=>(Date.now()-c.last)/HOUR>=S.win).length}
 
@@ -123,8 +123,15 @@ function render(){
   sc.innerHTML=fn(top?top.arg:null); if(!(top&&top.keep))sc.scrollTop=0;
   if(SCREENS_AFTER[name])SCREENS_AFTER[name](top?top.arg:null);
 }
-const go=(name,arg,keep)=>{V.stack.push({name,arg,keep});render()};
-const back=()=>{V.stack.pop();render()};
+/* Screen change: slide in from the side the user is heading to. View Transitions where supported, a small animation otherwise. */
+function vt(fn,dir){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return fn();
+  const de=document.documentElement;
+  if(document.startViewTransition){de.dataset.dir=dir;const t=document.startViewTransition(fn);t.finished.finally(()=>delete de.dataset.dir)}
+  else{fn();const sc=$('#screen');sc.animate&&sc.animate([{transform:`translateX(${dir==='back'?-20:20}px)`,opacity:0},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})}
+}
+const go=(name,arg,keep)=>{V.stack.push({name,arg,keep});vt(render,'fwd')};
+const back=()=>{V.stack.pop();vt(render,'back')};
 const setTab=t=>{V.tab=t;V.stack=[];render()};
 
 /* ---------------- onboarding ---------------- */
@@ -136,14 +143,14 @@ function renderOb(sc){
   const chip=(key,val,label,multi)=>{const on=multi?(p[key]||[]).includes(val):p[key]===val;return `<div class="chip ${on?'on':''}" data-act="chip" data-key="${key}" data-val="${val}" data-multi="${multi?1:0}">${label}</div>`};
   const tog=(key,label)=>`<div class="chip ${p[key]?'on':''}" data-act="flag" data-key="${key}">${label}</div>`;
   let body='';
-  if(st==='welcome') body=`<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>Casa Quente</h1><p class="muted" style="font-size:1.05rem">Your winter emergency companion.<br>Prepare. Manage. Respond.</p>
+  if(st==='welcome') body=`<div class="welcome"><img src="icons/icon-192.png" alt=""><h1>Casa Quente</h1><p class="muted" style="font-size:1.05rem">Help for winter emergencies.<br>Works without internet.</p>
     <div style="margin-top:26px">
-      <div class="feat"><div class="e">📡</div><div><b>Live cold risk</b><div class="small muted">Forecast-based alerts for your exact place</div></div></div>
+      <div class="feat"><div class="e">📡</div><div><b>Live cold risk</b><div class="small muted">Cold warnings for where you live</div></div></div>
       <div class="feat"><div class="e">🆘</div><div><b>SOS and emergency card</b><div class="small muted">The right number for your country, one tap away</div></div></div>
-      <div class="feat"><div class="e">🤝</div><div><b>Check on your neighbors</b><div class="small muted">Spot who has gone quiet before it is too late</div></div></div>
+      <div class="feat"><div class="e">🤝</div><div><b>Check on your neighbors</b><div class="small muted">See who has not checked in</div></div></div>
       <div class="feat"><div class="e">📴</div><div><b>Works offline</b><div class="small muted">Your profile stays on this phone</div></div></div>
     </div>
-    <button class="btn ghost" style="margin-top:14px" data-act="startdemo">▶ Try the demo (simulated blizzard)</button></div>`;
+    <button class="btn ghost" style="margin-top:14px" data-act="startdemo">▶ See a demo (pretend blizzard)</button></div>`;
   if(st==='where') body=`<h1>Where are you?</h1><p class="muted">We use this for local weather, your emergency number and your units.</p>
     <label class="f">Country</label><select data-bind="country">${COUNTRIES.map(c=>`<option value="${c.code}" ${p.country===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
     <label class="f">City or town</label><div style="display:flex;gap:8px"><input type="search" id="cityq" placeholder="e.g. Chicago" value="${esc(p.city)}" autocomplete="off"><button class="btn sm" style="min-height:50px" data-act="findcity">Search</button></div>
@@ -151,14 +158,14 @@ function renderOb(sc){
     <div style="margin-top:12px"><button class="btn ghost" data-act="geoloc">📍 Use my current location</button></div>
     ${p.lat!=null?`<div class="card ok" style="margin-top:14px">✅ Location set: <b>${esc(p.city||'Current location')}</b></div>`:''}
     <div class="card flat" style="margin-top:14px"><div class="small muted">Emergency number for ${esc((COUNTRIES.find(c=>c.code===p.country)||COUNTRIES[COUNTRIES.length-1]).name)}</div><div style="font-size:2rem;font-weight:800">${esc((COUNTRIES.find(c=>c.code===p.country)||COUNTRIES[COUNTRIES.length-1]).em)}</div><div class="small muted">${esc((COUNTRIES.find(c=>c.code===p.country)||COUNTRIES[COUNTRIES.length-1]).note)}</div></div>`;
-  if(st==='you') body=`<h1>About you</h1><p class="muted">Used to personalize your risk level, guides and emergency card. Everything is optional.</p>
+  if(st==='you') body=`<h1>About you</h1><p class="muted">We use this to set your cold-risk level and fill in your emergency card. You can skip any question.</p>
     <label class="f">First name</label><input type="text" data-bind="name" value="${esc(p.name)}" autocomplete="given-name">
     <label class="f">Age</label><input type="number" inputmode="numeric" data-bind="age" value="${esc(p.age)}" placeholder="e.g. 17">
     <label class="f">Health conditions</label><div class="chips">${chip('conditions','heart','❤️ Heart',1)}${chip('conditions','breathing','🫁 Asthma / COPD',1)}${chip('conditions','diabetes','🩸 Diabetes',1)}${chip('conditions','mobility','🦽 Limited mobility',1)}${chip('conditions','device','🔌 Powered medical device',1)}</div>
     <label class="f">Medications</label><textarea data-bind="meds" placeholder="Name and dose">${esc(p.meds)}</textarea>
     <label class="f">Allergies</label><input type="text" data-bind="allergies" value="${esc(p.allergies)}" placeholder="e.g. penicillin">
     <label class="f">Blood type (optional)</label><select data-bind="blood">${['','A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=>`<option ${p.blood===b?'selected':''} value="${b}">${b||'Unknown'}</option>`).join('')}</select>`;
-  if(st==='home') body=`<h1>Your home</h1><p class="muted">So the plan fits your situation.</p>
+  if(st==='home') body=`<h1>Your home</h1><p class="muted">This shapes your 72-hour plan.</p>
     <label class="f">Where you live</label><div class="chips">${chip('housing','apartment','🏢 Apartment')}${chip('housing','house','🏠 House')}${chip('housing','other','🏕 Other')}</div>
     <label class="f">People in your household</label><div style="display:flex;align-items:center;gap:16px"><button class="iconbtn" data-act="people" data-d="-1">−</button><b style="font-size:1.6rem;min-width:30px;text-align:center">${p.people}</b><button class="iconbtn" data-act="people" data-d="1">+</button></div>
     <label class="f">Also at home</label><div class="chips">${tog('infant','👶 Baby (under 2)')}${tog('child','🧒 Child')}${tog('older','👵 Older adult 65+')}${tog('pets','🐾 Pets')}${tog('car','🚗 I drive')}</div>
@@ -170,7 +177,7 @@ function renderOb(sc){
   sc.innerHTML=`<div class="ob">${dots}${body}<div class="foot">
     ${OB.step>(editingProfile?1:0)?'<button class="btn ghost" style="max-width:110px" data-act="obback">Back</button>':''}
     <button class="btn ${st==='welcome'?'red':''}" data-act="obnext">${st==='welcome'?'Get started':last?(short?'Start':'Finish'):'Continue'}</button></div>
-    ${OB.step>0&&!last&&st!=='where'?'<p class="small faint" style="text-align:center;margin-top:12px">All optional. You can change this later.</p>':''}</div>`;
+    ${OB.step>0&&!last&&st!=='where'?'<p class="small faint" style="text-align:center;margin-top:12px">You can skip this and change it later.</p>':''}</div>`;
 }
 async function findCity(){
   const q=$('#cityq')?.value.trim(); if(!q)return;
@@ -193,54 +200,58 @@ function obNext(){
 
 /* ---------------- screens ---------------- */
 const SCREENS={}, SCREENS_AFTER={};
-async function refreshWeather(){await fetchWeather(); if(!V.stack.length&&V.tab==='home')render()}
+let wxBusy=false;
+async function refreshWeather(){wxBusy=true; if(!W&&!V.stack.length&&V.tab==='home')render(); try{await fetchWeather()}finally{wxBusy=false} if(!V.stack.length&&V.tab==='home')render()}
+const pill=()=>{const on=navigator.onLine,rdy=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);return `<span class="pill ${on?'':'off'}" role="status">${on?'●':'○'} ${rdy?'Works offline':'Saving for offline…'} · ${W?(W.sim?'Demo data':'Forecast '+ago(W.at)):'No forecast yet'}</span>`};
 
 SCREENS.home=()=>{
-  const a=analyze(W), p=S.p, hello=p.name?`Hi ${esc(p.name)}`:'Stay safe';
+  const a=analyze(W), p=S.p, hello=p.name?`Hi ${esc(p.name)}`:'Welcome';
   const stand=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   let hero;
   if(W&&a){
     const hrs=W.hours; const bars=hrs.filter((_,i)=>i%2===0).slice(0,24); const mn=Math.min(...bars.map(h=>h.temp)),mx=Math.max(...bars.map(h=>h.temp)),rng=Math.max(1,mx-mn);
     hero=`<div class="hero l-${a.cls}"><span class="lvl">${a.name} COLD RISK</span>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="temp">${fmt(W.cur.temp)}</div><div class="loc">📍 ${esc(p.city||'Current location')} · feels ${fmt(W.cur.app)}</div></div><div style="font-size:3rem">${wxIcon(W.cur.code)}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="temp">${fmt(W.cur.temp)}</div><div class="loc">📍 ${esc(p.city||'Current location')} · feels ${fmt(W.cur.app)}</div></div><div class="wx">${wxIcon(W.cur.code)}</div></div>
       <div class="why"><b>${esc(actionFor(a))}</b></div>
       ${a.haz.length?`<div class="chips" style="margin-top:10px">${a.haz.map(h=>`<span class="badge b-gray" style="font-size:.78rem;padding:5px 10px">${h.e} ${esc(h.t)}</span>`).join('')}</div>`:''}
       <div class="fc">${bars.map(h=>`<div class="${h.temp<=0?'neg':''}" style="height:${8+Math.round((h.temp-mn)/rng*62)}px" title="${fmt(h.temp)}"></div>`).join('')}</div>
       <div class="fclabels"><span>Now</span><span>+24 h</span><span>+48 h</span></div>
       <div class="small faint" style="margin-top:6px">${W.sim?'<b style="color:var(--amber)">SIMULATED forecast for the demo</b>':'Updated '+ago(W.at)+' · Open-Meteo'}</div></div>`;
-  } else hero=`<div class="hero"><span class="lvl">NO WEATHER DATA</span><p class="muted">${navigator.onLine?'Could not load the forecast.':'You are offline.'}</p><button class="btn ghost sm" data-act="refresh">Try again</button></div>`;
+  } else if(wxBusy&&p.lat!=null) hero=`<div class="hero sk" aria-busy="true"><i></i><i></i><i></i></div>`;
+  else hero=`<div class="hero"><span class="lvl">NO WEATHER DATA</span><p class="muted">${navigator.onLine?'Could not load the forecast.':'You are offline.'}</p><button class="btn ghost sm" data-act="refresh">Try again</button></div>`;
   const plan=buildPlan(p), total=plan.reduce((n,s)=>n+s.items.length,0), done=plan.reduce((n,s)=>n+s.items.filter(i=>S.checks[i.id]).length,0), pct=total?Math.round(done/total*100):0;
   const od=overdueCount();
-  return `<div class="topbar"><div class="brand"><img src="icons/icon-192.png" alt=""><div><h1 style="font-size:1.3rem">${hello}</h1><div class="sub">Casa Quente</div></div></div><div class="iconbtn" data-act="open" data-n="settings">⚙️</div></div>
+  return `<div class="topbar"><div class="brand"><img src="icons/icon-192.png" alt=""><div><h1 style="font-size:1.3rem">${hello}</h1><div class="sub">Casa Quente</div></div></div><div class="iconbtn" data-act="open" data-n="settings" aria-label="Settings">⚙️</div></div>
+  ${pill()}
   ${S.sim?`<div class="callout amber small" style="margin-bottom:10px"><b>🎬 Demo mode</b>: a simulated blizzard. Nothing here is a real forecast.<br><button class="btn sm ghost" style="margin-top:8px" data-act="exitdemo">Exit demo</button></div>`:''}
   ${hero}
-  <button class="sosbtn pulse" data-act="sos"><span style="font-size:1.8rem">🆘</span><span>SOS · Emergency help<small>${esc(country().name)}: call ${esc(emNum())} · share location · show card</small></span></button>
-  <div class="card" data-act="open" data-n="ask" style="cursor:pointer;background:linear-gradient(135deg,#1b2a55,#12203f);border-color:#2f4a8f">
-    <div style="display:flex;align-items:center;gap:12px"><div style="font-size:2rem">🤖</div><div style="flex:1"><div style="display:flex;gap:8px;align-items:center"><b style="font-size:1.05rem">AI assistant</b><span class="badge b-ice">AI</span></div><div class="small muted">Describe what is happening. Get calm, step-by-step help from the verified guides.</div></div><span class="chev">›</span></div>
+  <button class="sosbtn pulse" data-act="sos"><span style="font-size:1.6rem">🛟</span><span>SOS · Emergency help<small>${esc(country().name)}: call ${esc(emNum())} · share location · show card</small></span></button>
+  <div class="card" data-act="open" data-n="ask" style="cursor:pointer;border-left:4px solid var(--brand)">
+    <div style="display:flex;align-items:center;gap:12px"><div style="font-size:1.6rem;color:var(--brand)">🤖</div><div style="flex:1"><div style="display:flex;gap:8px;align-items:center"><b style="font-size:1.05rem">Ask what to do</b><span class="badge b-ice">AI</span></div><div class="small muted">Tell us what is happening. We answer from our guides.</div></div><span class="chev">›</span></div>
     <div class="chips" style="margin-top:10px"><span class="chip" data-act="askq" data-q="I feel dizzy near my heater">Dizzy near a heater</span><span class="chip" data-act="askq" data-q="Power is out and it is freezing. What should I do?">Power is out</span></div></div>
-  ${(!S.hideNudge&&!S.demoProfile&&!p.name&&!(p.contacts||[]).some(c=>c.phone))?`<div class="card" style="border-color:#2f6b4a;background:#0f2a1f"><b>🪪 Finish your emergency card</b><p class="small muted">Add your name, health notes and contacts so responders can help you faster. About 2 minutes.</p><div class="btnrow"><button class="btn sm green" data-act="finishprofile">Finish now</button><button class="btn sm ghost" data-act="hidenudge">Later</button></div></div>`:''}
+  ${(!S.hideNudge&&!S.demoProfile&&!p.name&&!(p.contacts||[]).some(c=>c.phone))?`<div class="card ok"><b>🪪 Finish your emergency card</b><p class="small muted">Add your name, health notes and contacts so responders can help you faster. About 2 minutes.</p><div class="btnrow"><button class="btn sm green" data-act="finishprofile">Finish now</button><button class="btn sm ghost" data-act="hidenudge">Later</button></div></div>`:''}
   <div class="tiles">
     <div class="tile" data-act="tool" data-n="light"><span class="e">🔦</span><span>Screen light</span></div>
-    <div class="tile" data-act="tool" data-n="sos"><span class="e">🆘</span><span>SOS flash</span></div>
+    <div class="tile" data-act="tool" data-n="sos"><span class="e">🛟</span><span>SOS flash</span></div>
     <div class="tile" data-act="tool" data-n="siren"><span class="e">🚨</span><span>Siren</span></div>
     <div class="tile" data-act="open" data-n="card"><span class="e">🪪</span><span>Emergency card</span></div>
-    <div class="tile" data-act="open" data-n="ask"><span class="e">🤖</span><span>AI assistant</span></div>
+    <div class="tile" data-act="open" data-n="ask"><span class="e">🤖</span><span>Ask</span></div>
     <div class="tile" data-act="open" data-n="train"><span class="e">🎮</span><span>Training</span></div>
   </div>
   ${od?`<div class="card danger" data-act="tab" data-v="circle" style="margin-top:14px;cursor:pointer"><b>⚠️ ${od} ${od===1?'person has':'people have'} not checked in</b><div class="small muted">Tap to see who to call first.</div></div>`:''}
   <div class="card" style="margin-top:14px" data-act="tab" data-v="plan"><div style="display:flex;justify-content:space-between"><b>Your 72-hour plan</b><span class="muted">${pct}%</span></div><div class="progress" style="margin:10px 0"><i style="width:${pct}%"></i></div><div class="small muted">${done} of ${total} done · tap to continue</div></div>
-  ${ios&&!stand&&!S.hideInstall?`<div class="card ice-card" style="background:#0f2535;border-color:#1f5276"><b>📲 Install on iPhone</b><p class="small muted">In Safari tap <b>Share</b> then <b>Add to Home Screen</b>. It will open like a real app and work offline.</p><button class="btn ghost sm" data-act="hideinstall">Dismiss</button></div>`:''}
+  ${ios&&!stand&&!S.hideInstall?`<div class="card flat"><b>📲 Install on iPhone</b><p class="small muted">In Safari tap <b>Share</b> then <b>Add to Home Screen</b>. It will open like a real app and work offline.</p><button class="btn ghost sm" data-act="hideinstall">Dismiss</button></div>`:''}
   <h2>Quick guides</h2>
   <div class="card" style="padding:4px 14px">${['hypothermia','co','blackout'].map(id=>{const g=GUIDES.find(x=>x.id===id);return `<div class="li" data-act="open" data-n="guide" data-id="${g.id}"><div class="ico">${g.icon}</div><div class="t"><b>${esc(g.title)}</b><span>${esc(g.summary)}</span></div><span class="chev">›</span></div>`}).join('')}</div>
-  <p class="small faint" style="text-align:center;margin-top:18px">Casa Quente gives general guidance. It is not a substitute for emergency services or medical advice.</p>`;
+  <p class="small faint" style="text-align:center;margin-top:18px">Casa Quente gives general advice. It does not replace emergency services or a doctor.</p>`;
 };
 function wxIcon(c){return c===0?'☀️':c<=3?'⛅':c<=48?'🌫️':c<=57?'🌧️':c<=67?'🌧️':c<=77?'🌨️':c<=82?'🌦️':c<=86?'🌨️':'⛈️'}
 
 SCREENS.guides=()=>{
   const p=S.p, rec=[]; if(p.infant||p.child||p.older||(+p.age>=65))rec.push('vulnerable'); if(p.heating==='gas'||p.heating==='wood'||p.heating==='oil')rec.push('co'); if(p.car)rec.push('stuckcar');
   const row=g=>`<div class="li" data-act="open" data-n="guide" data-id="${g.id}"><div class="ico">${g.icon}</div><div class="t"><b>${esc(g.title)}</b><span>${esc(g.tag)}</span></div><span class="chev">›</span></div>`;
-  return `${topbar('Guides','Fast, step-by-step help')}
+  return `${topbar('Guides','What to do, step by step')}
   <div class="card danger"><b>Is someone in danger right now?</b><a class="btn red" style="margin-top:10px" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a></div>
   ${rec.length?`<h2>Recommended for you</h2><div class="card" style="padding:4px 14px">${rec.map(id=>row(GUIDES.find(g=>g.id===id))).join('')}</div>`:''}
   <h2>All situations</h2><div class="card" style="padding:4px 14px">${GUIDES.map(row).join('')}</div>`;
@@ -249,17 +260,18 @@ SCREENS.guide=id=>{
   const g=GUIDES.find(x=>x.id===id); const list=a=>a&&a.length?a.map(x=>`<li>${esc(x)}</li>`).join(''):'';
   return `${topbar(esc(g.title),esc(g.tag),true)}
   <div class="card"><p style="font-size:1.05rem;margin:0">${g.icon} ${esc(g.summary)}</p></div>
+  <button class="btn amber" data-act="guided" data-id="${g.id}" style="margin-bottom:14px">▶ Step-by-step mode</button>
   ${g.call?`<div class="callout red"><b>When to call ${esc(emNum())}</b><br>${esc(g.call)}</div><a class="btn red" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a>`:''}
   ${g.signs.length?`<h2>Warning signs</h2><div class="card"><ul style="margin:0;padding-left:20px">${list(g.signs)}</ul></div>`:''}
   <h2>What to do</h2><div class="card"><ol class="steps" style="margin:0">${list(g.do)}</ol></div>
   ${g.dont.length?`<h2>What NOT to do</h2><div class="card"><ol class="steps dont" style="margin:0">${list(g.dont)}</ol></div>`:''}
   ${g.extra?`<div class="callout ice">${esc(g.extra)}</div>`:''}
-  <p class="small faint">General guidance based on widely published winter-safety and first-aid advice. Not a substitute for professional medical care. Follow your local authorities.</p>`;
+  <div class="card flat src"><b class="small">Read more from official sources</b>${(g.src&&g.src.length)?g.src.map(x=>`<a href="${esc(x[2])}" target="_blank" rel="noopener noreferrer">${esc(x[0])}: ${esc(x[1])}</a>`).join(''):'<p class="small muted" style="margin:6px 0 0">No external page linked for this guide yet. Do not go onto ice to help. Call for help.</p>'}<p class="small faint" style="margin:8px 0 0">General advice. These links are for reading more, and they have not been checked line by line against this guide. It does not replace a doctor. Follow your local authorities.</p></div>`;
 };
 
 SCREENS.plan=()=>{
   const plan=buildPlan(S.p), total=plan.reduce((n,s)=>n+s.items.length,0), done=plan.reduce((n,s)=>n+s.items.filter(i=>S.checks[i.id]).length,0), pct=total?Math.round(done/total*100):0;
-  return `${topbar('My 72-hour plan','Personalized for your household')}
+  return `${topbar('My 72-hour plan','Built from your answers')}
   <div class="card"><div style="display:flex;justify-content:space-between"><b>${done} / ${total} ready</b><span class="muted">${pct}%</span></div><div class="progress" style="margin-top:10px"><i style="width:${pct}%"></i></div></div>
   ${plan.map(s=>`<div class="card ${s.danger?'warn':''}"><h3>${s.icon} ${esc(s.title)}</h3>${s.items.map(i=>`<div class="check ${S.checks[i.id]?'done':''}" data-act="check" data-id="${i.id}"><div class="box">✓</div><div class="tx">${esc(i.text)}</div></div>`).join('')}</div>`).join('')}
   <div class="btnrow noprint"><button class="btn ghost" data-act="print">🖨 Print / PDF</button><button class="btn ghost" data-act="open" data-n="settings">Edit profile</button></div>`;
@@ -323,7 +335,7 @@ SCREENS.circle=()=>{
     <div class="card flat small muted" style="margin-top:12px">Order: highest risk first (age, living alone, infants, risky heating, cold${temp!=null?' '+fmt(temp):''}, hours without contact), then the longest without contact. The flags are shown so a person can judge for themselves. <b>Illustrative only, not a validated triage tool.</b></div>`;
   }
   const phones=circlePhones().length;
-  return `${topbar('My circle','Check on people who may need help')}${seg}
+  return `${topbar('My circle','Check on people near you')}${seg}
   <div class="card"><b>Check-in limit: ${S.win} h</b><input type="range" id="win" min="1" max="24" value="${S.win}" style="width:100%;margin-top:10px"><div class="small muted">If someone has no contact for longer than this, you will be told to call.</div></div>
   <div class="btnrow" style="margin:12px 0"><button class="btn sm green" data-act="tellok">📩 Tell my circle I'm OK</button><button class="btn sm red" data-act="tellhelp">🆘 Ask them for help</button></div>
   ${phones?'':'<p class="small faint" style="margin:-4px 0 10px">Add a phone number to your emergency contacts or to a person below to use these.</p>'}
@@ -345,10 +357,10 @@ SCREENS.handover=()=>{
 SCREENS.more=()=>{
   const row=(i,t,s,act,n)=>`<div class="li" data-act="${act}" data-n="${n}"><div class="ico">${i}</div><div class="t"><b>${t}</b><span>${s}</span></div><span class="chev">›</span></div>`;
   return `${topbar('More')}
-  <div class="card" style="padding:4px 14px">${row('💬','Ask Casa Quente','Get a verified guide from a question','open','ask')}${row('🎮','Training','Practice emergencies in 2 short scenarios','open','train')}${row('🪪','Emergency card','Show your details to a responder','open','card')}${row('🔦','Emergency tools','Light, SOS flash, siren','open','tools')}</div>
+  <div class="card" style="padding:4px 14px">${row('💬','Ask what to do','Ask a winter-safety question','open','ask')}${row('🎮','Training','Two short practice scenarios','open','train')}${row('🪪','Emergency card','Show your details to a responder','open','card')}${row('🔦','Emergency tools','Light, SOS flash, siren','open','tools')}</div>
   <div class="card" style="padding:4px 14px">${row('⚙️','Profile & settings','Location, health, household, units','open','settings')}${row('🛡️','Safety & sources','What this app is and is not','open','about')}</div>`;
 };
-SCREENS.tools=()=>`${topbar('Emergency tools','Work with a dead data connection',true)}
+SCREENS.tools=()=>`${topbar('Emergency tools','Work without internet',true)}
   <div class="card"><b>🔦 Screen light</b><p class="small muted">Turns the whole screen white. Browsers cannot switch on the camera flashlight on iPhone.</p><button class="btn" data-act="tool" data-n="light">Turn on</button></div>
   <div class="card"><b>🆘 SOS flash</b><p class="small muted">Flashes the screen in Morse code: three short, three long, three short.</p><button class="btn amber" data-act="tool" data-n="sos">Start flashing</button></div>
   <div class="card"><b>🚨 Siren</b><p class="small muted">A loud, rising tone to help others find you.</p><button class="btn red" data-act="tool" data-n="siren">Start siren</button></div>`;
@@ -384,13 +396,13 @@ SCREENS.about=()=>`${topbar('Safety & sources','',true)}
 /* Assistant */
 SCREENS.ask=()=>{
   const sugg=['I feel dizzy near my heater','What if I get stuck in my car in the snow?','My fingers are white and numb','Power is out. How do I stay warm?','Is the river going to flood after the thaw?'];
-  if(!chatLog.length)chatLog.push({bot:1,html:`<b>Hi${S.p.name?' '+esc(S.p.name):''}. I'm the Casa Quente AI assistant.</b> Tell me what is happening and I'll explain what to do, using only our verified winter-safety guides. I never invent medical advice. <span class="muted">Messages you type here are sent to an AI service to answer: do not include names or personal details.</span> In an emergency, call <b>${esc(emNum())}</b>.`});
-  return `<div class="topbar" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><div class="iconbtn" data-act="back">‹</div><div><h1>AI assistant</h1><div class="sub">${navigator.onLine?'<span style="color:var(--green)">● AI online</span> · answers from verified guides':'<span style="color:var(--amber)">● Offline</span> · showing verified guides'}</div></div></div></div>
+  if(!chatLog.length)chatLog.push({bot:1,html:`<b>Tell me what is happening.</b> I answer only from our winter-safety guides. <span class="muted">What you type here is sent to an AI service to write the answer, so leave out names and personal details.</span> In an emergency, call <b>${esc(emNum())}</b>.`});
+  return `<div class="topbar" style="margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><div class="iconbtn" data-act="back">‹</div><div><h1>Ask what to do</h1><div class="sub">${navigator.onLine?'<span style="color:var(--green)">● AI online</span> · answers from our guides':'<span style="color:var(--amber)">● Offline</span> · showing saved guides'}</div></div></div></div>
   <div class="chat" id="chat">${chatLog.map(m=>`<div class="msg ${m.bot?'bot':'me'} ${m.alert?'alert':''}">${m.html}</div>`).join('')}</div>
   <div class="chips" style="margin:6px 0 80px">${sugg.map(q=>`<div class="chip" data-act="askq" data-q="${esc(q)}">${esc(q)}</div>`).join('')}</div>
-  <div class="chatbar" style="position:absolute;left:0;right:0;bottom:0"><input type="text" id="askin" placeholder="Describe what's happening…" enterkeyhint="send"><button data-act="asksend">➤</button></div>`;
+  <div class="chatbar" style="position:absolute;left:0;right:0;bottom:0"><input type="text" id="askin" placeholder="Describe what is happening…" enterkeyhint="send"><button data-act="asksend">➤</button></div>`;
 };
-const guideCard=g=>`${g.icon} <b>${esc(g.title)}</b><br>${esc(g.summary)}<ol>${g.do.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${g.call?`<div class="small" style="margin:6px 0">📞 ${esc(g.call)}</div>`:''}<button class="btn sm" data-act="open" data-n="guide" data-id="${g.id}">Open full guide</button>`;
+const guideCard=g=>`${g.icon} <b>${esc(g.title)}</b><br>${esc(g.summary)}<ol>${g.do.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${g.call?`<div class="small" style="margin:6px 0">📞 ${esc(g.call)}</div>`:''}<div class="btnrow"><button class="btn sm amber" data-act="guided" data-id="${g.id}">▶ Step by step</button><button class="btn sm ghost" data-act="open" data-n="guide" data-id="${g.id}">Full guide</button></div>`;
 /* AI assistant: our own server function holds the API key. Returns null on any problem so the app falls back to the verified guides. */
 async function askAI(q,guideId,history){
   try{
@@ -414,12 +426,12 @@ function ask(q){
   const r=askAssistant(q);
   if(r.flag)chatLog.push({bot:1,alert:1,html:emergencyHtml(r.kind)});
   else{
-    const g=r.guide||null, msg={bot:1,html:'<span class="muted">🤖 Thinking…</span>'};
-    const fallback=g?guideCard(g):`I can help with winter emergencies and safety. Try <i>cold, frostbite, carbon monoxide, power outage, car stuck, flood</i>, or browse the <a href="#" data-act="tab" data-v="guides">Guides</a>. If someone is in danger, call <b>${esc(emNum())}</b>.`;
+    const g=r.guide||null, msg={bot:1,html:'<span class="muted">Looking this up…</span>'};
+    const fallback=g?guideCard(g):`I only cover winter safety. Ask about cold, frostbite, carbon monoxide, power cuts, a stuck car or floods. Or browse the <a href="#" data-act="tab" data-v="guides">Guides</a>. If someone is in danger, call <b>${esc(emNum())}</b>.`;
     chatLog.push(msg);
     if(navigator.onLine&&location.protocol!=='file:'){
       askAI(q,g?g.id:'all',hist).then(t=>{
-        if(t){msg.text=t;msg.html=`<span class="badge b-ice">🤖 AI</span> ${g?g.icon+' <b>'+esc(g.title)+'</b>':''}<div style="margin:6px 0;white-space:pre-line">${esc(t)}</div><div class="small faint">AI answer based on our verified guides. Not medical advice.</div><div style="height:8px"></div>${g?`<button class="btn sm" data-act="open" data-n="guide" data-id="${g.id}">Open full guide</button>`:`<button class="btn sm ghost" data-act="tab" data-v="guides">Browse guides</button>`}`}
+        if(t){msg.text=t;msg.html=`<span class="src-label">🤖 AI · from our guides${g?' · '+esc(g.title):''}</span><div style="margin:6px 0;white-space:pre-line">${esc(t)}</div><div class="small faint">AI answer from our guides. Not medical advice.</div><div style="height:8px"></div>${g?`<div class="btnrow"><button class="btn sm amber" data-act="guided" data-id="${g.id}">▶ Step by step</button><button class="btn sm ghost" data-act="open" data-n="guide" data-id="${g.id}">Full guide</button></div>`:`<button class="btn sm ghost" data-act="tab" data-v="guides">Browse guides</button>`}`}
         else msg.html=fallback;
         refreshChat();
       });
@@ -430,8 +442,8 @@ function ask(q){
 
 /* Training */
 SCREENS.train=()=>`${topbar('Training','Practice before it happens',true)}
-  <div class="card" data-act="open" data-n="playA" style="cursor:pointer"><div style="font-size:2rem">🏘️</div><h3 style="margin:6px 0 2px">Blackout night</h3><p class="small muted">Four neighbors, 6 hours, one action per hour. Who needs you first? Learn when to call, visit or dial emergency services, and why carbon monoxide changes everything.</p><span class="badge b-ice">~3 MIN</span></div>
-  <div class="card" data-act="open" data-n="playB" style="cursor:pointer"><div style="font-size:2rem">🚗</div><h3 style="margin:6px 0 2px">Stuck in the snow</h3><p class="small muted">Your car slides off the road in a storm. Choose your actions step by step.</p><span class="badge b-ice">~1 MIN</span></div>
+  <div class="card" data-act="open" data-n="playA" style="cursor:pointer"><div style="font-size:2rem">🏘️</div><h3 style="margin:6px 0 2px">Blackout night</h3><p class="small muted">Four neighbors, 6 hours, one action per hour. Who needs you first? Learn when to phone, visit or call emergency services, and why carbon monoxide is different.</p><span class="badge b-ice">~3 MIN</span></div>
+  <div class="card" data-act="open" data-n="playB" style="cursor:pointer"><div style="font-size:2rem">🚗</div><h3 style="margin:6px 0 2px">Stuck in the snow</h3><p class="small muted">Your car slides off the road in a storm. Pick what you do at each step.</p><span class="badge b-ice">~1 MIN</span></div>
   <p class="small faint">Scenarios use the same guides as the rest of the app.</p>`;
 SCREENS.playA=()=>'<div id="gamehost"></div>'; SCREENS_AFTER.playA=()=>Game.startBlackout($('#gamehost'),()=>back());
 SCREENS.playB=()=>'<div id="gamehost"></div>'; SCREENS_AFTER.playB=()=>Game.startStuck($('#gamehost'),()=>back());
@@ -480,6 +492,7 @@ function addPersonSheet(){
 
 /* ---------------- actions ---------------- */
 const ACT={
+  guided:d=>Guided.open(d.id),
   tab:d=>setTab(d.v), back:()=>back(), open:d=>go(d.n,d.id||null), closesheet:()=>setLayer(''),
   sos:openSOS, shareloc:shareLocation, showcard:showCard,
   tool:d=>{setLayer('');Tools[d.n]()},
@@ -536,9 +549,48 @@ addEventListener('online',()=>{offlineBar();refreshWeather()});addEventListener(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.onboarded&&(!W||Date.now()-W.at>30*60e3))refreshWeather()});
 setInterval(()=>{if(!V.stack.length&&(V.tab==='circle'||V.tab==='home')&&S.onboarded&&!document.querySelector('#sheetwrap,#tool,input:focus')){const sc=$('#screen'),y=sc?sc.scrollTop:0;render();if(sc)sc.scrollTop=y}},60000);
 
+/* ---------------- icons, accessibility, keyboard ---------------- */
+/* Emoji look different on every phone, so after each render they are swapped for one consistent SVG icon set. Anything without a mapping stays as text. */
+const EMO_KEYS=Object.keys(EMOJI_ICON).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+const EMO_SPLIT=new RegExp('('+EMO_KEYS.join('|')+')\\uFE0F?','gu'), EMO_TEST=new RegExp('(?:'+EMO_KEYS.join('|')+')','u');
+const SVG_OPEN='<svg class="i" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+function iconize(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(TEXTAREA|SCRIPT|STYLE|TITLE|OPTION)$/.test(n.parentNode.nodeName)||!EMO_TEST.test(n.nodeValue)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const hits=[]; while(w.nextNode())hits.push(w.currentNode);
+  hits.forEach(n=>{
+    const parts=n.nodeValue.split(EMO_SPLIT), frag=document.createDocumentFragment();
+    parts.forEach((t,i)=>{
+      if(i%2===0){if(t)frag.appendChild(document.createTextNode(t))}
+      else{const k=EMOJI_ICON[t]; if(!k||!ICONS[k]){frag.appendChild(document.createTextNode(t));return}
+        const tpl=document.createElement('template'); tpl.innerHTML=SVG_OPEN+ICONS[k]+'</svg>'; frag.appendChild(tpl.content.firstChild)}
+    });
+    n.parentNode.replaceChild(frag,n);
+  });
+}
+/* Things that are tappable but are not buttons get a role, keyboard focus and a name, so VoiceOver and keyboards can use them. */
+function a11y(){
+  document.querySelectorAll('[data-act]').forEach(el=>{
+    if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;
+    if(!el.hasAttribute('role'))el.setAttribute('role',el.classList.contains('toggle')?'switch':'button');
+    if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
+  });
+  document.querySelectorAll('.toggle').forEach(t=>t.setAttribute('aria-checked',t.classList.contains('on')?'true':'false'));
+  document.querySelectorAll('.chip[data-act=chip],.chip[data-act=flag]').forEach(c=>c.setAttribute('aria-pressed',c.classList.contains('on')?'true':'false'));
+  document.querySelectorAll('[data-act=back]:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Back'));
+  document.querySelectorAll('#tabbar button').forEach(b=>{b.removeAttribute('aria-current');if(b.classList.contains('on'))b.setAttribute('aria-current','page');const d=b.querySelector('.dot');if(d)b.setAttribute('aria-label',b.textContent.replace(d.textContent,'').trim()+', '+d.textContent+' overdue')});
+  const ch=$('#chat'); if(ch&&!ch.hasAttribute('role'))ch.setAttribute('role','log');
+}
+let moBusy=false;
+const mo=new MutationObserver(()=>{ if(moBusy)return; moBusy=true; mo.disconnect(); try{iconize($('#app'));a11y()}finally{moBusy=false;mo.observe($('#app'),{childList:true,subtree:true,characterData:true})} });
+mo.observe($('#app'),{childList:true,subtree:true,characterData:true});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(Guided.isOpen()){Guided.close();return}if($('#sheetwrap')){setLayer('');return}}
+  if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[role=button][data-act],[role=switch][data-act]')){e.preventDefault();e.target.click()}
+});
+
 /* ---------------- boot ---------------- */
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-offlineBar(); render(); if(S.onboarded)refreshWeather();
+offlineBar(); render(); iconize($('#app')); a11y(); if(S.onboarded)refreshWeather();
 
 /* iOS: when the keyboard opens, shrink the app to the visible area so the chat bar is never hidden behind it */
 if(window.visualViewport){const vv=window.visualViewport,fit=()=>{const a=$('#app');if(!a)return;if(innerWidth<520){a.style.height=vv.height+'px';window.scrollTo(0,0)}else a.style.height='';const sc=$('#screen');if(sc&&document.activeElement&&document.activeElement.id==='askin')sc.scrollTop=sc.scrollHeight};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}

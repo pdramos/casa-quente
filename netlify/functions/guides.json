@@ -78,7 +78,7 @@
  },
  "blackout": {
   "title": "Power outage in the cold",
-  "summary": "How to stay warm, safe and connected when the lights go out.",
+  "summary": "How to stay warm and keep your phone charged when the power is out.",
   "signs": [],
   "call": "Call emergency services if someone depends on powered medical equipment and has no backup, or shows signs of hypothermia.",
   "do": [
@@ -94,7 +94,7 @@
   "dont": [
    "Do not heat with oven, stove, grill or generator indoors (CO).",
    "Do not leave candles or open flames unattended.",
-   "Do not use a power outage as a reason to stay if the home gets dangerously cold: go to a warm shelter."
+   "If the home gets dangerously cold, go to a warm shelter."
   ],
   "extra": "Powered medical devices (oxygen, ventilators): contact your utility and health provider in advance and have a backup plan."
  },

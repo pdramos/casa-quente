@@ -66,7 +66,7 @@ const Game=(()=>{
     G.hour++;G.acted=false;G.sel=null;
     if(G.hour>6||HOUSES.every(h=>G.st[h.k].ok||G.st[h.k].bad))return endA();
     const bads=HOUSES.filter(h=>G.st[h.k].bad&&!G.st[h.k].ok).map(h=>h.name);
-    G.log=bads.length?'🚨 '+bads.join(', ')+' is in serious danger.':'⏱ An hour passes. The cold keeps creeping in…';
+    G.log=bads.length?'🚨 '+bads.join(', ')+' is in serious danger.':'An hour passes. It gets colder.';
     renderA();
   }
   function endA(){
