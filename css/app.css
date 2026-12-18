@@ -1,3 +1,4 @@
+html{font-size:100%}html[data-text="1"]{font-size:112.5%}html[data-text="2"]{font-size:125%}
 /* Casa Quente. Visual identity: a lit window on a cold night. Warm amber is "home and safe"; cool slate is the world outside; red is kept for calling for help. */
 @font-face{font-family:"Atkinson Next";src:url(../fonts/atkinson-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Bricolage";src:url(../fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
@@ -10,7 +11,7 @@
   --display:"Bricolage","Atkinson Next",-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0b0d10;color:var(--text);font:400 16px/1.5 var(--ui);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#0b0d10;color:var(--text);font:400 1rem/1.5 var(--ui);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--ice)}
 :focus-visible{outline:3px solid var(--ice);outline-offset:2px}
@@ -238,3 +239,31 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 /* very long names, addresses or phone numbers wrap instead of being cut off */
 #screen,.msg,.kv b,.li .t{overflow-wrap:anywhere}
 .kv b{min-width:0;text-align:right}
+
+/* calmer screens: one main thing at a time, the rest opens on request */
+details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;font-weight:700;padding:6px 0;-webkit-tap-highlight-color:transparent}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px 8px;flex:none}
+details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
+details>summary>span:first-child{flex:1}
+details>summary .cnt{flex:none}
+details.acc{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:0 16px;margin-bottom:10px}
+details.acc.warn{background:#2a2310;border-color:#5b4a1c}
+details.acc .accb{padding:0 0 14px}
+details.acc .accb .li:last-child{border-bottom:0}
+details.more{margin-top:12px;border-top:1px solid #ffffff22}
+details.more>summary{min-height:48px;font-size:.95rem;color:var(--muted)}
+details.more .accb{padding:0 0 4px}
+.herotop{display:flex;justify-content:space-between;align-items:flex-end}
+.topact{display:flex;gap:8px}
+.iconbtn.txt{font-weight:800;font-size:1rem}
+.bigbtn{display:flex;align-items:center;gap:14px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;cursor:pointer;min-height:76px;transition:transform .12s,background-color .12s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bigbtn:active{transform:scale(.98);background:var(--s2)}
+.bigbtn .bi{width:48px;height:48px;border-radius:10px;background:var(--s2);color:var(--brand);display:grid;place-items:center;font-size:1.4rem;flex:none}
+.bigbtn .bi .i{width:1.4em;height:1.4em}
+.bigbtn .bt{flex:1;min-width:0}
+.bigbtn .bt b{display:block;font-size:1.1rem}
+.bigbtn .bt span{color:var(--muted);font-size:.9rem}
+.bigbtn .chev{color:var(--faint)}
+.demobar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2a2310;border-left:4px solid var(--amber);border-radius:var(--r);padding:4px 6px 4px 14px;margin-bottom:10px;font-size:.92rem}
+.demobar .btn{width:auto;flex:none}
