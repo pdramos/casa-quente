@@ -26,7 +26,8 @@ async function handle(req,context){
   {const k=redKind(q); if(k)return json({error:'emergency',kind:k},422);} // the app handles emergencies itself
   // short conversation memory (last 4 turns) so follow-ups like "and for the baby?" work
   // short memory: only the user's own earlier questions. Client-supplied 'assistant' turns are ignored (they could carry injected instructions).
-  const hist=(Array.isArray(b.history)?b.history:[]).filter(m=>m&&m.role==='user'&&typeof m.content==='string').slice(-3).map(m=>({role:'user',content:m.content.slice(0,300)}));
+  // With no matching guide (greetings, off-topic) earlier questions are dropped: a small model otherwise drags the old topic into the answer.
+  const hist=all?[]:(Array.isArray(b.history)?b.history:[]).filter(m=>m&&m.role==='user'&&typeof m.content==='string').slice(-3).map(m=>({role:'user',content:m.content.slice(0,300)}));
 
   const fmt=x=>`TITLE: ${x.title}\nSUMMARY: ${x.summary}\nWARNING SIGNS: ${x.signs.join('; ')||'-'}\nWHEN TO CALL: ${x.call||'-'}\nDO: ${x.do.join(' | ')}\nDO NOT: ${x.dont.join(' | ')}\nEXTRA: ${x.extra||'-'}`;
   // "all" mode is compact (no warning signs / extras) to stay well inside free-tier token limits
