@@ -96,7 +96,7 @@ p{margin:6px 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--s1);padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;gap:6px;border-radius:99px;cursor:pointer;font-size:.94rem}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#1a1206;font-weight:700}
-.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.72rem;font-weight:800;letter-spacing:.04em}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.72rem;font-weight:800;letter-spacing:.04em;white-space:nowrap;flex-shrink:0}
 .b-red{background:#ff6b5e2e;color:#ff9a90}.b-amber{background:#ffb5472e;color:#ffd07a}.b-green{background:#6fd3a02e;color:#8fe3b8}.b-ice{background:#9fd0e62e;color:#bfe0ef}.b-gray{background:#87919b2e;color:#c1c8d0}
 
 /* forms */
