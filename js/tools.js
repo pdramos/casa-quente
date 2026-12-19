@@ -1,4 +1,4 @@
-/* Emergency tools: screen light, SOS flash (Morse), siren, wake lock. Web-only: no camera torch on iOS Safari. */
+/* Emergency tools: screen light, SOS flash (Morse), siren, CPR beat, wake lock. Web-only: no camera torch on iOS Safari. */
 const Tools=(()=>{
   let wake=null, ctx=null, osc=null, gain=null, lfo=null, timer=null, cleanup=null;
   const layer=()=>document.getElementById('layer');
@@ -50,5 +50,32 @@ const Tools=(()=>{
       cleanup=()=>{try{osc.stop();lfo.stop();ctx.close()}catch(e){}osc=lfo=ctx=null};
     }catch(e){ d.querySelector('p').textContent='Sound is not available on this device.'; }
   }
-  return {light,sos,siren,close,lock,unlock};
+  /* CPR beat: 110 pushes a minute (guidance says 100 to 120). Sound, a pulsing circle and a 2-minute swap reminder. */
+  function cpr(){
+    const em=(typeof emNum==='function')?emNum():'112', BPM=110, GAP=60000/BPM;
+    const d=overlay('#140d0d',closeBtn(false)+`<div class="cpr">
+      <div class="eyebrow neg">Adult · hands-only CPR</div>
+      <h2 class="cprh">Not responding and not breathing normally?</h2>
+      <a class="gcall" href="tel:${em}">Call ${em} first. Use speaker.</a>
+      <div class="cprbeat" id="cprbeat" aria-hidden="true"><b>PUSH</b><span id="cprtime">0:00</span></div>
+      <p class="cprswap hidden" id="cprswap" role="status">2 minutes. Swap with someone else if you can.</p>
+      <ol class="cprsteps"><li>Heel of one hand on the centre of the chest, other hand on top.</li><li>Push hard and fast, in time with the beat. Let the chest come back up each time.</li><li>Do not stop until help takes over or they breathe normally.</li></ol>
+      <button id="cprmute" class="btn ghost" aria-pressed="false">Sound on. Tap to mute.</button>
+      <p class="cprnote">${BPM} pushes a minute. General guidance: do what the emergency operator tells you.</p></div>`);
+    d.style.justifyContent='flex-start'; d.style.overflow='auto';
+    d.querySelector('#toolx').onclick=close;
+    const beat=d.querySelector('#cprbeat'), tm=d.querySelector('#cprtime'), swap=d.querySelector('#cprswap'), mute=d.querySelector('#cprmute');
+    let on=true, n=0, t0=Date.now(), iv=null;
+    try{ctx=new (window.AudioContext||window.webkitAudioContext)(); ctx.resume&&ctx.resume()}catch(e){ctx=null; on=false; mute.textContent='Sound is not available on this device.'; mute.disabled=true}
+    mute.onclick=()=>{on=!on; mute.textContent=on?'Sound on. Tap to mute.':'Sound off. Tap to turn on.'; mute.setAttribute('aria-pressed',String(!on)); if(on&&ctx&&ctx.resume)ctx.resume()};
+    function tick(){
+      n++; beat.classList.remove('hit'); void beat.offsetWidth; beat.classList.add('hit');
+      if(on&&ctx){try{const o=ctx.createOscillator(), g=ctx.createGain(); o.type='square'; o.frequency.value=880; g.gain.setValueAtTime(.0001,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.4,ctx.currentTime+.005); g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.09); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.1)}catch(e){}}
+      const sec=Math.floor((Date.now()-t0)/1000); tm.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+      const inSwap=sec>=120&&sec%120<10; swap.classList.toggle('hidden',!inSwap);
+    }
+    tick(); iv=setInterval(tick,GAP);
+    cleanup=()=>{clearInterval(iv); try{ctx&&ctx.close()}catch(e){} ctx=null};
+  }
+  return {light,sos,siren,cpr,close,lock,unlock};
 })();

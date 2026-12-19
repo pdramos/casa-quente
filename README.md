@@ -9,7 +9,8 @@ An installable web app that gives winter-emergency help on a phone, for people, 
 - **Demo mode**: one tap on the welcome screen (or a switch in Settings) simulates a severe blizzard followed by a thaw, so every hazard and the EXTREME level can be seen on any day, anywhere. It is clearly labelled SIMULATED and works with no network.
 - **Live cold risk** from the real forecast (Open-Meteo): feels-like temperature, snow, freezing rain, wind and thaw/flood signals, raised one level for vulnerable households.
 - **SOS**: one-tap call to your country's emergency number, share your GPS location by text, full-screen emergency card for responders.
-- **Emergency tools**: screen light, Morse S.O.S. flash, siren.
+- **Emergency tools**: screen light, Morse S.O.S. flash, siren, and a **CPR beat** (110 pushes a minute, with sound, a pulsing target, a call button and a reminder to swap every 2 minutes).
+- **Where am I?**: your coordinates in large digits to read to the operator, in two formats, with one-tap copy and a ready-written text.
 - **Step-by-step mode**: every guide can run one step at a time in big type, with a timer for steps that take minutes, read-aloud, swipe to move on and a call button that is always in reach. It works offline.
 - **11 quick guides**: hypothermia, frostbite, carbon monoxide, power outage, stuck in a car, driving, ice and shoveling, thin ice and falling through, thaw and flooding, babies/older adults/pets, heater and fire safety.
 - **72-hour plan** generated from your profile, with progress tracking and print/PDF.
@@ -36,6 +37,7 @@ Plain HTML, CSS and JavaScript (no frameworks), one Netlify Function + Groq for 
 - Code, design and writing were produced with the help of Claude (AI) and reviewed and tested by me. Guide texts are simplified from widely published winter-safety and first-aid advice. Each guide links to official pages (NHS, Ready.gov, US National Weather Service, Red Cross) for further reading, but the links have not been checked line by line against the guide text, and the thin-ice guide has no link yet. **Check the advice against official sources before relying on it.**
 - Web apps on iPhone cannot switch on the camera flashlight, so "Screen light" uses the display.
 - Emergency numbers are in `js/data.js`: verify those for your country.
+- The CPR beat is a timing aid for hands-only CPR on an adult, not training. The rate follows the 100 to 120 a minute given on the NHS CPR page; the short instructions next to it have not been reviewed by a professional.
 - The handover list is not sent to anyone and nothing syncs between devices; it is made by a neighbour and handed over by paper, text or file. The ordering is illustrative, not a validated triage tool. It contains personal data, so there is a button to delete it.
 - Alerts are computed when you open the app; a web app cannot push background alerts without a server.
 - First load needs internet; after that the app shell, guides, plan and card work offline (the AI assistant and live forecast need a connection).

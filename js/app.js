@@ -242,6 +242,7 @@ SCREENS.home=()=>{
     <div class="tile" data-act="tool" data-n="light"><span class="e">🔦</span><span>Screen light</span></div>
     <div class="tile" data-act="tool" data-n="sos"><span class="e">🛟</span><span>SOS flash</span></div>
     <div class="tile" data-act="tool" data-n="siren"><span class="e">🚨</span><span>Siren</span></div>
+    <div class="tile" data-act="tool" data-n="cpr"><span class="e t-redtx">${ic('heart-pulse')}</span><span>CPR beat</span></div>
     <div class="tile" data-act="open" data-n="card"><span class="e">🪪</span><span>Emergency card</span></div>
     <div class="tile" data-act="open" data-n="train"><span class="e">🎮</span><span>Training</span></div>
   </div>`;
@@ -480,7 +481,9 @@ function openSOS(){
   sheet(`<div class="eyebrow neg">Stay calm · act fast</div><h2 style="margin:0 0 2px;font-size:1.5rem">Emergency help</h2><p class="muted small">${esc(country().name)}${country().note?' · '+esc(country().note):''}</p>
   <a class="btn red" style="min-height:70px;font-size:1.3rem" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a>
   <div style="height:10px"></div>
-  <button class="btn amber" data-act="shareloc">📍 Share my location by text</button><div id="locbox"></div>
+  <button class="btn amber" data-act="shareloc">📍 Where am I? Tell or text it</button><div id="locbox"></div>
+  <div style="height:10px"></div>
+  <button class="btn ghost" data-act="tool" data-n="cpr" style="border-color:#6e2a24">${ic('heart-pulse')} CPR beat (not breathing)</button>
   <div style="height:10px"></div>
   <div class="btnrow"><button class="btn ghost" data-act="showcard">🪪 Show card</button><button class="btn ghost" data-act="tool" data-n="sos">🆘 SOS flash</button></div>
   ${cs.length?`<h3>Your contacts</h3>${cs.map(c=>`<a class="btn ghost" style="margin-bottom:8px;justify-content:space-between" href="tel:${esc(c.phone)}"><span>${esc(c.name||'Contact')}</span><span>📞 ${esc(c.phone)}</span></a>`).join('')}`:''}
@@ -493,7 +496,16 @@ function shareLocation(){
     const {latitude:la,longitude:lo,accuracy:ac}=pos.coords; const url=`https://maps.google.com/?q=${la.toFixed(5)},${lo.toFixed(5)}`;
     const msg=`EMERGENCY. I need help.${S.p.name?' This is '+S.p.name+'.':''} My location: ${url} (accuracy ~${Math.round(ac)} m)`;
     const first=(S.p.contacts||[]).find(c=>c.phone); const to=first?first.phone:'';
-    box.innerHTML=`<div class="card flat" style="margin-top:10px"><div class="small muted">Your position</div><b>${la.toFixed(5)}, ${lo.toFixed(5)}</b> <span class="small muted">±${Math.round(ac)} m</span><div style="height:10px"></div><a class="btn sm" href="sms:${esc(to)}?&body=${encodeURIComponent(msg)}">💬 Text it${first?' to '+esc(first.name||first.phone):''}</a><div style="height:8px"></div><button class="btn sm ghost" data-act="copy" data-t="${esc(msg)}">Copy message</button></div>`;
+    const dms=(v,pos,neg)=>{const a=Math.abs(v),dg=Math.floor(a),m=Math.floor((a-dg)*60),sc=((a-dg)*60-m)*60;return `${dg}° ${m}' ${sc.toFixed(1)}" ${v>=0?pos:neg}`};
+    const plain=`${la.toFixed(5)}, ${lo.toFixed(5)}`, home=[S.p.address,S.p.city].filter(Boolean).join(', ');
+    box.innerHTML=`<div class="card flat loc" style="margin-top:10px"><div class="eyebrow">Read this to the operator</div>
+      <div class="locnum">${la.toFixed(5)}<br>${lo.toFixed(5)}</div>
+      <div class="small muted">Latitude, then longitude · accurate to about ${Math.round(ac)} m</div>
+      <div class="small muted" style="margin-top:4px">${dms(la,'N','S')} · ${dms(lo,'E','W')}</div>
+      ${home?`<div class="small" style="margin-top:8px"><span class="muted">Saved home:</span> ${esc(home)}</div>`:''}
+      <div style="height:12px"></div>
+      <a class="btn sm" href="sms:${esc(to)}?&body=${encodeURIComponent(msg)}">💬 Text it${first?' to '+esc(first.name||first.phone):''}</a>
+      <div class="btnrow" style="margin-top:8px"><button class="btn sm ghost" data-act="copy" data-t="${esc(plain)}">Copy numbers</button><button class="btn sm ghost" data-act="copy" data-t="${esc(msg)}">Copy message</button></div></div>`;
   },()=>{box.innerHTML='<p class="small" style="color:#ff8c8c">Could not get your location. Allow location access, or tell responders your address.</p>'},{enableHighAccuracy:true,timeout:9000});
 }
 function showCard(){
@@ -617,7 +629,7 @@ let moBusy=false;
 const mo=new MutationObserver(()=>{ if(moBusy)return; moBusy=true; mo.disconnect(); try{iconize($('#app'));a11y()}finally{moBusy=false;mo.observe($('#app'),{childList:true,subtree:true,characterData:true})} });
 mo.observe($('#app'),{childList:true,subtree:true,characterData:true});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(Guided.isOpen()){Guided.close();return}if($('#sheetwrap')){setLayer('');return}}
+  if(e.key==='Escape'){if($('#tool')){Tools.close();return}if(Guided.isOpen()){Guided.close();return}if($('#sheetwrap')){setLayer('');return}}
   if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[role=button][data-act],[role=switch][data-act]')){e.preventDefault();e.target.click()}
 });
 
