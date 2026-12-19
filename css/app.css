@@ -3,10 +3,10 @@ html{font-size:100%}html[data-text="1"]{font-size:112.5%}html[data-text="2"]{fon
 @font-face{font-family:"Atkinson Next";src:url(../fonts/atkinson-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Bricolage";src:url(../fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{
-  --bg:#111418;--s1:#191e24;--s2:#222931;--s3:#323b46;--line:#2b333c;
+  --bg:#0f1216;--s1:#181d23;--s2:#222931;--s3:#343e4a;--line:#2a323b;
   --text:#f5f0e6;--muted:#a8b0b9;--faint:#87919b;
-  --brand:#ffb547;--red:#c8231b;--red-d:#7a120d;--alert:#ff6b5e;--amber:#ffb547;--ice:#9fd0e6;--green:#6fd3a0;
-  --r:10px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  --brand:#ffb547;--red:#d92d20;--red-d:#8f1911;--alert:#ff6b5e;--amber:#ffb547;--ice:#9fd0e6;--green:#6fd3a0;
+  --r:14px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
   --ui:"Atkinson Next",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --display:"Bricolage","Atkinson Next",-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;
 }
@@ -267,3 +267,82 @@ details.more .accb{padding:0 0 4px}
 .bigbtn .chev{color:var(--faint)}
 .demobar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2a2310;border-left:4px solid var(--amber);border-radius:var(--r);padding:4px 6px 4px 14px;margin-bottom:10px;font-size:.92rem}
 .demobar .btn{width:auto;flex:none}
+
+/* ---- light, colour and type (third pass) ---- */
+/* A soft light at the top of the screen, like a lamp in a dark room. Its colour follows the cold risk. */
+#app{--glow:#ffb54724}
+#app[data-risk=low]{--glow:#6fd3a01f}
+#app[data-risk=elevated]{--glow:#ffb5472b}
+#app[data-risk=high]{--glow:#ff8a3d2e}
+#app[data-risk=extreme]{--glow:#ff6b5e33}
+#app::after{content:"";position:absolute;left:0;right:0;top:0;height:420px;pointer-events:none;z-index:0;background:radial-gradient(130% 100% at 50% -18%,var(--glow),transparent 68%);transition:background .6s}
+#screen,#offline{position:relative;z-index:1}
+body{line-height:1.55}
+.topbar h1{font-weight:800;font-size:1.9rem;letter-spacing:-.025em}
+h2{font-size:1.2rem;font-weight:800;margin:26px 0 10px;display:flex;align-items:baseline;gap:10px}
+h2 .count{font:600 .82rem var(--ui);color:var(--faint);letter-spacing:0}
+h2.neg{color:#ff9a90}
+.num,.hero .temp,.gtime{font-variant-numeric:tabular-nums}
+.eyebrow{font:800 .74rem/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--brand);margin-bottom:6px}
+.eyebrow.neg{color:var(--alert)}
+.ready{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);margin-top:2px}
+.ready i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px #6fd3a026;flex:none}
+/* surfaces: a little lift and a hairline of light on the top edge */
+.card,.bigbtn,details.acc,.tile{box-shadow:inset 0 1px 0 #ffffff0a,0 1px 2px #0006}
+.card.danger{background:#2a1513;border-color:#6e2a24}
+.dontcard{background:#221615;border-color:#4d2623}
+.hero{border-radius:18px;border-left-width:1px;padding:18px;box-shadow:inset 0 1px 0 #ffffff0f,0 8px 24px #0005}
+.hero.l-low{background:linear-gradient(165deg,#1c3327,#14231b);border-color:#2b5c45}
+.hero.l-elevated{background:linear-gradient(165deg,#3a2f12,#261f0f);border-color:#6a5620}
+.hero.l-high{background:linear-gradient(165deg,#44291a,#2a1b12);border-color:#7a4b27}
+.hero.l-extreme{background:linear-gradient(165deg,#4a1f1e,#2b1515);border-color:#8a3530}
+.hero .lvl{border-radius:99px;padding:5px 12px;font-size:.74rem;letter-spacing:.14em}
+.hero.l-low .lvl{background:#6fd3a02b;color:#a6ecc9}.hero.l-elevated .lvl{background:#ffb5472e;color:#ffd58a}.hero.l-high .lvl{background:#ff8a3d33;color:#ffbf94}.hero.l-extreme .lvl{background:#ff6b5e38;color:#ffb3aa}
+.hero .temp{font-size:3.9rem}
+.hero .why{font-size:1rem;line-height:1.45}
+/* emergency button: icon, words, arrow. Bright, with a soft red light under it. */
+.sosbtn{border-radius:18px;background:linear-gradient(180deg,#e5382b,#cf2a1e);padding:16px 18px;justify-content:flex-start;text-align:left;gap:14px;box-shadow:inset 0 1px 0 #ffffff38,0 4px 0 var(--red-d),0 14px 28px #d92d2038;margin:14px 0 16px}
+.sosbtn:active{box-shadow:inset 0 1px 0 #ffffff38,0 1px 0 var(--red-d)}
+.sosbtn .sosico{width:54px;height:54px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;flex:none;font-size:1.5rem}
+.sosbtn .sostx{flex:1;min-width:0;font:800 1.3rem/1.2 var(--display);letter-spacing:-.01em}
+.sosbtn small{font:500 .84rem/1.3 var(--ui);letter-spacing:0;margin-top:3px;opacity:.95}
+.sosbtn .chev{color:#fff;opacity:.85;font-size:1.5rem}
+.btn.red,.gcall{background:linear-gradient(180deg,#e5382b,#cf2a1e)}
+.btn{border-radius:14px}
+.btn.amber{background:linear-gradient(180deg,#ffc061,#ffab30)}
+/* icon squares take the colour of their subject */
+.t-ice{background:#9fd0e624!important;color:#bfe3f3!important}
+.t-red{background:#ff6b5e26!important;color:#ff9a90!important}
+.t-amber{background:#ffb54726!important;color:#ffc56b!important}
+.t-green{background:#6fd3a024!important;color:#8fe3b8!important}
+.li .ico,.bigbtn .bi{border-radius:12px}
+.bigbtn{min-height:78px;border-radius:16px}
+.bigbtn .bi{width:50px;height:50px}
+/* readiness meter: one segment per part of the plan */
+.segs{display:flex;gap:5px;margin:12px 0 10px}
+.segs i{flex:1;height:8px;border-radius:99px;background:var(--s3)}
+.segs i.part{background:linear-gradient(90deg,var(--brand) 50%,var(--s3) 50%)}
+.segs i.on{background:var(--green)}
+.privacy{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px}
+/* guides */
+#gsearch{margin-bottom:12px;border-radius:14px;background:var(--s1)}
+.card.bare{padding-top:4px;padding-bottom:4px}
+.steps li::before{border-radius:50%;background:var(--s2);border:1px solid var(--s3);color:var(--brand)}
+.steps.dont li::before{border-color:#6e2a24}
+.callout{border-radius:12px}
+/* tab bar: a soft pill behind the tab you are on */
+#tabbar button svg{position:relative}
+#tabbar button.on::before{content:"";position:absolute;top:3px;left:50%;transform:translateX(-50%);width:56px;height:30px;border-radius:99px;background:#ffb5471f}
+#tabbar button{font-size:.74rem}
+.sheet{border-radius:22px 22px 0 0}
+.msg.bot{border-left-width:3px;padding-left:14px}
+@media print{#app::after{display:none!important}}
+.sosbtn .sostx{font-size:1.5rem}
+.sosbtn small{font-size:.88rem}
+.brand>div{min-width:0}
+.ready{white-space:nowrap}
+.topbar .brand{min-width:0;flex:1}
+.ready{overflow:hidden;text-overflow:ellipsis;display:block}
+.ready i{display:inline-block;margin-right:6px;vertical-align:1px}
+.topact{flex:none;margin-left:8px}
+.topbar h1{overflow-wrap:anywhere}

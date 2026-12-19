@@ -107,7 +107,7 @@ const IC={
 const TABS=[['home','Home'],['guides','Guides'],['plan','My plan'],['circle','Circle'],['more','More']];
 function setLayer(html){const l=$('#layer');l.querySelector('#sheetwrap')?.remove();if(html){const d=document.createElement('div');d.id='sheetwrap';d.innerHTML=html;l.appendChild(d)}}
 const sheet=h=>{setLayer(`<div class="scrim" data-act="closesheet"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div>${h}</div>`);$('.sheet')?.focus({preventScroll:true})};
-const topbar=(t,sub,back)=>`<div class="topbar"><div style="display:flex;align-items:center;gap:10px">${back?'<div class="iconbtn" data-act="back">‹</div>':''}<div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div></div></div>`;
+const topbar=(t,sub,back)=>`<div class="topbar"><div style="display:flex;align-items:center;gap:10px">${back?'<div class="iconbtn" data-act="back">‹</div>':''}<div>${sub&&back?`<div class="eyebrow">${sub}</div>`:''}<h1>${t}</h1>${sub&&!back?`<div class="sub">${sub}</div>`:''}</div></div></div>`;
 function overdueCount(){return S.circle.filter(c=>(Date.now()-c.last)/HOUR>=S.win).length}
 
 /* ---------------- render core ---------------- */
@@ -201,6 +201,9 @@ function obNext(){
 /* ---------------- screens ---------------- */
 const SCREENS={}, SCREENS_AFTER={};
 /* Sections that open and close. The state is remembered across re-renders, so a section you opened stays open. */
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+/* colour family of each guide: ice = cold and water, red = fire and fumes, amber = power and travel, green = people */
+const TONE={hypothermia:'ice',frostbite:'ice',thinice:'ice',ice:'ice',flood:'ice',co:'red',heater:'red',blackout:'amber',stuckcar:'amber',driving:'amber',vulnerable:'green'};
 const OPEN={};
 function acc(key,title,body,def,cls){const o=key in OPEN?OPEN[key]:!!def;return `<details class="${cls||'acc'}" data-k="${key}" ${o?'open':''}><summary>${title}</summary><div class="accb">${body}</div></details>`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.tagName==='DETAILS'&&d.dataset.k)OPEN[d.dataset.k]=d.open},true);
@@ -213,9 +216,9 @@ async function refreshWeather(){wxBusy=true; if(!W&&!V.stack.length&&V.tab==='ho
 const pill=()=>{const on=navigator.onLine,rdy=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);return `<span class="pill ${on?'':'off'}" role="status">${on?'●':'○'} ${rdy?'Works offline':'Saving for offline…'} · ${W?(W.sim?'Demo data':'Forecast '+ago(W.at)):'No forecast yet'}</span>`};
 
 /* Home: one status, one big emergency button, one way to ask, three common situations. Everything else is one tap away. */
-const bigbtn=(icon,t,sub,attrs)=>`<div class="bigbtn" ${attrs}><div class="bi">${icon}</div><div class="bt"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div><span class="chev">›</span></div>`;
+const bigbtn=(icon,t,sub,attrs,tone)=>`<div class="bigbtn" ${attrs}><div class="bi t-${tone||'amber'}">${icon}</div><div class="bt"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div><span class="chev">›</span></div>`;
 SCREENS.home=()=>{
-  const a=analyze(W), p=S.p, hello=p.name?`Hi ${esc(p.name)}`:'Welcome';
+  const a=analyze(W), p=S.p, hello=p.name?`Hi ${esc(String(p.name).trim().split(/\s+/)[0].slice(0,18))}`:'Welcome';
   const stand=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   let hero;
@@ -233,6 +236,8 @@ SCREENS.home=()=>{
   else hero=`<div class="hero"><span class="lvl">NO WEATHER DATA</span><p class="muted">${navigator.onLine?'Could not load the forecast.':'You are offline.'}</p><button class="btn ghost sm" data-act="refresh">Try again</button></div>`;
   const plan=buildPlan(p), total=plan.reduce((n,s)=>n+s.items.length,0), done=plan.reduce((n,s)=>n+s.items.filter(i=>S.checks[i.id]).length,0), pct=total?Math.round(done/total*100):0;
   const od=overdueCount();
+  $('#app').dataset.risk=(W&&a)?a.cls:'none';
+  const segs=plan.map(x=>{const d=x.items.filter(i=>S.checks[i.id]).length;return `<i class="${d===x.items.length?'on':d?'part':''}"></i>`}).join('');
   const tools=`<div class="tiles">
     <div class="tile" data-act="tool" data-n="light"><span class="e">🔦</span><span>Screen light</span></div>
     <div class="tile" data-act="tool" data-n="sos"><span class="e">🛟</span><span>SOS flash</span></div>
@@ -240,32 +245,36 @@ SCREENS.home=()=>{
     <div class="tile" data-act="open" data-n="card"><span class="e">🪪</span><span>Emergency card</span></div>
     <div class="tile" data-act="open" data-n="train"><span class="e">🎮</span><span>Training</span></div>
   </div>`;
-  return `<div class="topbar"><div class="brand"><img src="icons/icon-192.png" alt=""><h1 style="font-size:1.3rem">${hello}</h1></div><div class="topact"><div class="iconbtn txt" data-act="textsize" aria-label="Change text size">Aa</div><div class="iconbtn" data-act="open" data-n="settings" aria-label="Settings">⚙️</div></div></div>
+  return `<div class="topbar"><div class="brand"><img src="icons/icon-192.png" alt=""><div><h1 style="font-size:1.35rem">${hello}</h1><div class="ready"><i></i>Offline-ready · ${GUIDES.length} guides</div></div></div><div class="topact"><div class="iconbtn txt" data-act="textsize" aria-label="Change text size">Aa</div><div class="iconbtn" data-act="open" data-n="settings" aria-label="Settings">⚙️</div></div></div>
   ${navigator.onLine?'':pill()}
   ${S.sim?`<div class="demobar"><span>🎬 <b>Demo mode</b>: simulated blizzard</span><button class="btn sm ghost" data-act="exitdemo">Exit</button></div>`:''}
   ${hero}
-  <button class="sosbtn pulse" data-act="sos"><span style="font-size:1.6rem">🛟</span><span>Emergency: call ${esc(emNum())}<small>Also share my location, show my card</small></span></button>
+  <button class="sosbtn" data-act="sos"><span class="sosico">🛟</span><span class="sostx">Emergency<small>Call ${esc(emNum())} · share my location · show my card</small></span><span class="chev">›</span></button>
   ${bigbtn('🤖','Ask what to do','Type what is happening','data-act="open" data-n="ask"')}
   ${od?`<div class="card danger" data-act="tab" data-v="circle" style="cursor:pointer"><b>⚠️ ${od} ${od===1?'person has':'people have'} not checked in</b><div class="small muted">Tap to see who to call first.</div></div>`:''}
   <h2>What is happening?</h2>
-  ${bigbtn('🥶','Someone is too cold','Shivering, confused, numb','data-act="open" data-n="guide" data-id="hypothermia"')}
+  ${bigbtn('🥶','Someone is too cold','Shivering, confused, numb','data-act="open" data-n="guide" data-id="hypothermia"','ice')}
   ${bigbtn('🔌','The power is out','Stay warm and safe','data-act="open" data-n="guide" data-id="blackout"')}
-  ${bigbtn('💨','Heater or gas problem','Dizzy, headache, alarm','data-act="open" data-n="guide" data-id="co"')}
+  ${bigbtn('💨','Heater or gas problem','Dizzy, headache, alarm','data-act="open" data-n="guide" data-id="co"','red')}
   <button class="btn ghost" data-act="tab" data-v="guides" style="margin-top:2px">All guides</button>
   ${(!S.hideNudge&&!S.demoProfile&&!p.name&&!(p.contacts||[]).some(c=>c.phone))?`<div class="card ok" style="margin-top:14px"><b>🪪 Finish your emergency card</b><p class="small muted">Add your name, health notes and contacts so responders can help you faster.</p><div class="btnrow"><button class="btn sm green" data-act="finishprofile">Finish now</button><button class="btn sm ghost" data-act="hidenudge">Later</button></div></div>`:''}
-  <div class="card" style="margin-top:14px;cursor:pointer" data-act="tab" data-v="plan"><div style="display:flex;justify-content:space-between"><b>Your 72-hour plan</b><span class="muted">${pct}%</span></div><div class="progress" style="margin:10px 0"><i style="width:${pct}%"></i></div><div class="small muted">${done} of ${total} done · tap to continue</div></div>
+  <h2>Before the storm</h2>
+  <div class="card" style="cursor:pointer" data-act="tab" data-v="plan"><div class="eyebrow">Ready for 72 hours</div><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:1.1rem">Your plan</b><span class="muted num">${done} of ${total}</span></div><div class="segs">${segs}</div><div class="small muted">${pct===100?'All set. Check it again each winter.':'Tap to continue'}</div></div>
   ${acc('home-tools','More tools',tools,false)}
   ${ios&&!stand&&!S.hideInstall?`<div class="card flat"><b>📲 Install on iPhone</b><p class="small muted">In Safari tap <b>Share</b> then <b>Add to Home Screen</b>.</p><button class="btn ghost sm" data-act="hideinstall">Dismiss</button></div>`:''}
-  <p class="small faint" style="text-align:center;margin-top:18px">Casa Quente gives general advice. It does not replace emergency services or a doctor.</p>`;
+  <p class="small faint privacy">${ic('shield-check')}<span>Your profile and contacts stay on this phone.</span></p>
+  <p class="small faint" style="text-align:center;margin-top:6px">Casa Quente gives general advice. It does not replace emergency services or a doctor.</p>`;
 };
 function wxIcon(c){return c===0?'☀️':c<=3?'⛅':c<=48?'🌫️':c<=57?'🌧️':c<=67?'🌧️':c<=77?'🌨️':c<=82?'🌦️':c<=86?'🌨️':'⛈️'}
 
 SCREENS.guides=()=>{
   const p=S.p, rec=[]; if(p.infant||p.child||p.older||(+p.age>=65))rec.push('vulnerable'); if(p.heating==='gas'||p.heating==='wood'||p.heating==='oil')rec.push('co'); if(p.car)rec.push('stuckcar');
-  const row=g=>`<div class="li" data-act="open" data-n="guide" data-id="${g.id}"><div class="ico">${g.icon}</div><div class="t"><b>${esc(g.title)}</b><span>${esc(g.tag)}</span></div><span class="chev">›</span></div>`;
+  const row=g=>`<div class="li" data-act="open" data-n="guide" data-id="${g.id}"><div class="ico t-${TONE[g.id]||'amber'}">${g.icon}</div><div class="t"><b>${esc(g.title)}</b><span>${esc(g.tag)} · ${g.do.length} steps</span></div><span class="chev">›</span></div>`;
   const common=['hypothermia','blackout','co','heater'], first=common.map(id=>GUIDES.find(g=>g.id===id)).filter(Boolean), rest=GUIDES.filter(g=>!common.includes(g.id));
   return `${topbar('Guides','What to do, step by step')}
   <div class="card danger"><b>Is someone in danger right now?</b><a class="btn red" style="margin-top:10px" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a></div>
+  <input type="search" id="gsearch" placeholder="Search: cold, power, ice, car…" aria-label="Search the guides" autocomplete="off">
+  <div id="gnone" class="muted hidden" style="padding:14px 2px">No guide matches. Try another word, or ask the assistant.</div>
   ${rec.length?`<h2>For you</h2><div class="card" style="padding:4px 14px">${rec.map(id=>row(GUIDES.find(g=>g.id===id))).join('')}</div>`:''}
   <h2>Most common</h2><div class="card" style="padding:4px 14px">${first.map(row).join('')}</div>
   ${acc('guides-more','More situations',rest.map(row).join(''),false)}`;
@@ -277,8 +286,8 @@ SCREENS.guide=id=>{
   <p style="font-size:1.05rem;margin:0 0 14px">${esc(g.summary)}</p>
   <button class="btn amber" data-act="guided" data-id="${g.id}" style="margin-bottom:14px">▶ Step-by-step mode</button>
   ${g.call?`<div class="callout red"><b>When to call ${esc(emNum())}</b><br>${esc(g.call)}</div><a class="btn red" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a>`:''}
-  <h2>What to do</h2><div class="card"><ol class="steps" style="margin:0">${list(g.do)}</ol></div>
-  ${g.dont.length?`<h2>What NOT to do</h2><div class="card"><ol class="steps dont" style="margin:0">${list(g.dont)}</ol></div>`:''}
+  <h2>What to do <span class="count">${g.do.length} steps</span></h2><div class="card"><ol class="steps" style="margin:0">${list(g.do)}</ol></div>
+  ${g.dont.length?`<h2 class="neg">What NOT to do</h2><div class="card dontcard"><ol class="steps dont" style="margin:0">${list(g.dont)}</ol></div>`:''}
   ${g.signs.length?acc(k('signs'),'Warning signs',`<ul style="margin:0;padding-left:20px">${list(g.signs)}</ul>`,false):''}
   ${g.extra?acc(k('extra'),'Good to know',`<p style="margin:0">${esc(g.extra)}</p>`,false):''}
   ${acc(k('src'),'Read more from official sources',`<div class="src">${(g.src&&g.src.length)?g.src.map(x=>`<a href="${esc(x[2])}" target="_blank" rel="noopener noreferrer">${esc(x[0])}: ${esc(x[1])}</a>`).join(''):'<p class="small muted" style="margin:6px 0 0">No external page linked for this guide yet. Do not go onto ice to help. Call for help.</p>'}<p class="small faint" style="margin:8px 0 0">General advice. These links are for reading more, and they have not been checked line by line against this guide. It does not replace a doctor. Follow your local authorities.</p></div>`,false)}`;
@@ -468,7 +477,7 @@ SCREENS.playB=()=>'<div id="gamehost"></div>'; SCREENS_AFTER.playB=()=>Game.star
 /* ---------------- sheets ---------------- */
 function openSOS(){
   const cs=(S.p.contacts||[]).filter(c=>c.phone);
-  sheet(`<h2 style="margin-bottom:2px">Emergency help</h2><p class="muted small">${esc(country().name)}${country().note?' · '+esc(country().note):''}</p>
+  sheet(`<div class="eyebrow neg">Stay calm · act fast</div><h2 style="margin:0 0 2px;font-size:1.5rem">Emergency help</h2><p class="muted small">${esc(country().name)}${country().note?' · '+esc(country().note):''}</p>
   <a class="btn red" style="min-height:70px;font-size:1.3rem" href="tel:${esc(emNum())}">📞 Call ${esc(emNum())}</a>
   <div style="height:10px"></div>
   <button class="btn amber" data-act="shareloc">📍 Share my location by text</button><div id="locbox"></div>
@@ -559,6 +568,11 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset.bind&&OB){const k=t.dataset.bind;OB.p[k]=t.type==='number'?t.value:t.value; if(k==='country'){OB.results=null;render()}}
   if(t.dataset.ci!==undefined&&OB){const i=+t.dataset.ci;OB.p.contacts[i]=OB.p.contacts[i]||{name:'',phone:''};OB.p.contacts[i][t.dataset.cf]=t.value}
+  if(t.id==='gsearch'){const q=t.value.trim().toLowerCase(), sc=$('#screen'); let n=0;
+    sc.querySelectorAll('.li[data-id]').forEach(r=>{const g=GUIDES.find(x=>x.id===r.dataset.id);const hay=(g.title+' '+g.tag+' '+g.summary+' '+(Array.isArray(g.kw)?g.kw.join(' '):(g.kw&&g.kw.source?g.kw.source.replace(/[^a-z ]+/gi,' '):''))+' '+g.do.join(' ')).toLowerCase();const ok=!q||hay.includes(q);r.classList.toggle('hidden',!ok);if(ok)n++});
+    const more=sc.querySelector('details[data-k=guides-more]'); if(more&&q)more.open=true;
+    sc.querySelectorAll('h2').forEach(h=>h.classList.toggle('hidden',!!q)); sc.querySelectorAll('.card:not(.danger)').forEach(k=>k.classList.toggle('bare',!!q));
+    $('#gnone').classList.toggle('hidden',n>0); return}
   if(t.id==='win'){S.win=+t.value;save();const b=t.parentElement.querySelector('b');b.textContent='Check-in limit: '+S.win+' h'}
 });
 document.addEventListener('change',e=>{if(e.target.id==='units'){S.units=e.target.value;save();render()}if(e.target.id==='win')render()});
